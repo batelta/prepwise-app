@@ -1,6 +1,8 @@
 # keys and settings of one computer
 appsettings.Local.json
 auth.key
+firebase-key*.json
+*firebase-adminsdk*.json
 .env*.local
 
 # dependencies and build output

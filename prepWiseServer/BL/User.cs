@@ -1,6 +1,7 @@
 ﻿using Microsoft.Data.SqlClient;
 using prepWise.DAL;
 using System.Data;
+using System.Text.Json.Serialization;
 
 namespace prepWise.BL
 {
@@ -10,7 +11,9 @@ namespace prepWise.BL
        public string FirstName { get; set; }
        public string LastName { get; set; }
        public string Email { get; set; }
-       public string Password { get; set; }
+       // only comes in (sign up, sign in, edit profile), never goes out
+       [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+       public string? Password { get; set; }
        public string Picture { get; set; }
        public List<string> CareerField { get; set; }
         public List<string> Roles { get; set; }
@@ -83,7 +86,10 @@ namespace prepWise.BL
         public void DeleteById(int userid)
         {
             UsersDB dbs = new UsersDB();
+            var files = dbs.GetAllFilesOfUser(userid);
             dbs.DeleteUser(userid);
+            foreach (var file in files) // the files themselves, not only their records
+                if (File.Exists(file.FullPath())) File.Delete(file.FullPath());
         }
 
         public List<dynamic> GetFiles(int? applicationId = null) //both for both case when there is aplicationID and where only userID

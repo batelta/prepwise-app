@@ -158,38 +158,15 @@ useEffect(() => {
     // This runs only once when Loggeduser is first set
 useEffect(() => {
     if (Loggeduser?.id) {
-      loginAsUser(Loggeduser.email, Loggeduser.password);
+      loadMyProfile();
     }
   }, [Loggeduser?.id]);
 
-  const loginAsUser=async (email,password )=>{
-    console.log(email,password,Loggeduser.password)
+  const loadMyProfile = async () =>{
 
     try{
       console.log("Sending request to API...");
-  const API_URL = `${apiUrlStart}/api/Users/SearchUser` 
-      const response =await fetch (API_URL, { 
-        method: 'POST', // Specify that this is a POST request
-        headers: {
-          'Content-Type': 'application/json' // Indicate that you're sending JSON data
-        },
-        body: JSON.stringify({ // Convert the user data into a JSON string
-            UserId: 0,
-            FirstName: "String",
-            LastName: "String",
-            Email: email,
-            Password: password,
-            CareerField: ["String"], // Convert to an array
-            Roles: ["String"], // Convert to an array
-            Company: ["String"], // Convert to an array
-            Experience: "String",
-            Picture: "String",
-            Language: ["String"], // Convert to an array
-            FacebookLink: "String",
-            LinkedInLink: "String",
-            IsMentor:false
-        })
-      });
+  const response = await fetch(`${apiUrlStart}/api/Users?userId=${Loggeduser.id}`);
 
       console.log("response ok?", response.ok);
 

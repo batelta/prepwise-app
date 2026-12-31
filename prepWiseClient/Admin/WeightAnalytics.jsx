@@ -22,6 +22,7 @@ import Icon from "react-native-vector-icons/FontAwesome"; // ייבוא האיי
 
 //const apiUrlStart = "https://localhost:7137";
 import { apiUrlStart } from "../api";
+import { authHeaders } from "../session";
 
 const API_URL = `${apiUrlStart}/api/MentorMatching/export-feature-data`;
 
@@ -195,12 +196,13 @@ const WeightAnalytics = () => {
       } else {
         const fileUri =
           FileSystem.documentDirectory + `features_${Date.now()}.csv`;
-        const downloadRes = await FileSystem.downloadAsync(API_URL, fileUri);
+        const downloadRes = await FileSystem.downloadAsync(API_URL, fileUri, { headers: await authHeaders() });
 
         const uploadRes = await FileSystem.uploadAsync(
           `${apiUrlStart}/api/MentorMatching/run-analysis`,
           downloadRes.uri,
           {
+            headers: await authHeaders(),
             uploadType: FileSystem.FileSystemUploadType.MULTIPART,
             fieldName: "file",
             mimeType: "text/csv",
@@ -239,7 +241,7 @@ const WeightAnalytics = () => {
       try {
         const fileUri =
           FileSystem.documentDirectory + `features_${Date.now()}.csv`;
-        const downloadRes = await FileSystem.downloadAsync(API_URL, fileUri);
+        const downloadRes = await FileSystem.downloadAsync(API_URL, fileUri, { headers: await authHeaders() });
         Alert.alert("הצלחה", "הקובץ ירד בהצלחה ✅");
 
         if (await Sharing.isAvailableAsync()) {

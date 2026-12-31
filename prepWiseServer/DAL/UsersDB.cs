@@ -92,7 +92,7 @@ namespace prepWise.DAL
             paramDic.Add("@FirstName", newUser.FirstName);       // Corresponds to FirstName in the table
             paramDic.Add("@LastName", newUser.LastName);         // Corresponds to LastName in the table
             paramDic.Add("@Email", newUser.Email);               // Corresponds to Email in the table
-            paramDic.Add("@Password", newUser.Password);         // Corresponds to Password in the table
+            paramDic.Add("@Password", Passwords.Hash(newUser.Password!));
             paramDic.Add("@Picture", newUser.Picture);           // Corresponds to Picture in the table
             paramDic.Add("@CareerField", string.Join(",", newUser.CareerField));   // Corresponds to CareerField in the table
             paramDic.Add("@Roles", string.Join(",", newUser.Roles));   // Corresponds to CareerField in the table
@@ -226,7 +226,7 @@ namespace prepWise.DAL
                             FileName = reader.GetString(reader.GetOrdinal("FileName")),
                             UploadedAt = reader.GetDateTime(reader.GetOrdinal("UploadedAt")),
                             IsDefault = reader.GetBoolean(reader.GetOrdinal("IsDefault")),
-                            FilePath = reader.GetString(reader.GetOrdinal("FilePath"))
+                            FilePath = Tokens.FileLink(reader.GetInt32(reader.GetOrdinal("FileID")))
                         });
                     }
                 }
@@ -243,6 +243,20 @@ namespace prepWise.DAL
                 cmd.Parameters.AddWithValue("@FileID", fileId);
                 cmd.ExecuteNonQuery();
             }
+        }
+
+        // including files that were added to one session only
+        public List<UserFile> GetAllFilesOfUser(int userId)
+        {
+            var files = new List<UserFile>();
+            using (SqlConnection con = connect("myProjDB"))
+            using (SqlCommand cmd = new SqlCommand("SELECT FilePath FROM UserFiles WHERE UserID = @UserID", con))
+            {
+                cmd.Parameters.AddWithValue("@UserID", userId);
+                using (SqlDataReader reader = cmd.ExecuteReader())
+                    while (reader.Read()) files.Add(new UserFile { FilePath = reader.GetString(0) });
+            }
+            return files;
         }
 
         public UserFile GetFileById(int fileId)
@@ -353,7 +367,7 @@ public int UpdateUserProfile(int id, User Updateuser)
             paramDic.Add("@FirstName", Updateuser.FirstName);
             paramDic.Add("@LastName", Updateuser.LastName);
             paramDic.Add("@Email", Updateuser.Email);
-            paramDic.Add("@Password", Updateuser.Password);
+            paramDic.Add("@Password", string.IsNullOrEmpty(Updateuser.Password) ? null : Passwords.Hash(Updateuser.Password)); // null = keep the password
             paramDic.Add("@CareerField", Updateuser.CareerField != null ? string.Join(",", Updateuser.CareerField) : null); // המרה למחרוזת
             paramDic.Add("@Roles", Updateuser.Roles != null ? string.Join(",", Updateuser.Roles) : null); // המרה למחרוזת
             paramDic.Add("@Company", Updateuser.Company != null ? string.Join(",", Updateuser.Company) : null); // המרה למחרוזת
@@ -403,9 +417,9 @@ public int UpdateUserProfile(int id, User Updateuser)
         }
 
 
-        /// this will find a user by email and password
+        /// this will find a user by email, and return it only if the password is right
         /// 
-        public User findUser(string usermail, string userpassword)
+        public User? findUser(string usermail, string? userpassword)
         {
             SqlConnection con;
             SqlCommand cmd;
@@ -421,16 +435,15 @@ public int UpdateUserProfile(int id, User Updateuser)
             // List&lt;User&gt; users = new List&lt;User&gt;();
             Dictionary<string, object> paramDic = new Dictionary<string, object>();
             paramDic.Add("@Email", usermail);
-            paramDic.Add("@Password", userpassword);
 
 
-            cmd = CreateCommandWithStoredProcedureGeneral("SP_FindUserByEmailPassword", con, paramDic);
+            cmd = CreateCommandWithStoredProcedureGeneral("SP_FindUserByEmail", con, paramDic);
             cmd.CommandTimeout = 600;  // temporary , connection is having issues
 
             try
             {
                 SqlDataReader dataReader = cmd.ExecuteReader(CommandBehavior.CloseConnection);
-                if (dataReader.Read()) // Check if a row is returned
+                if (dataReader.Read() && Passwords.Verify(dataReader["Password"].ToString()!, userpassword))
                 {
                     User u = new User
                     {
@@ -438,7 +451,6 @@ public int UpdateUserProfile(int id, User Updateuser)
                         FirstName = dataReader["FirstName"].ToString(),
                         LastName = dataReader["LastName"].ToString(),
                         Email = dataReader["Email"].ToString(),
-                        Password = dataReader["Password"].ToString(),
                         Picture = dataReader["Picture"].ToString(),
                         Experience = dataReader["Experience"].ToString(),
                         FacebookLink = dataReader["FacebookLink"].ToString(),
@@ -500,7 +512,6 @@ public int UpdateUserProfile(int id, User Updateuser)
                     userDetails.FirstName = dataReader["FirstName"].ToString();
                     userDetails.LastName = dataReader["LastName"].ToString();
                     userDetails.Email = dataReader["Email"].ToString();
-                    userDetails.Password = dataReader["Password"].ToString();
                     userDetails.Picture = dataReader["Picture"].ToString();
                     userDetails.CareerField = dataReader["CareerFieldNames"].ToString()
                                .Split(new[] { ", " }, StringSplitOptions.RemoveEmptyEntries)
@@ -769,7 +780,6 @@ public int UpdateUserProfile(int id, User Updateuser)
                         LinkedInLink = reader["LinkedInLink"].ToString(),
                         IsMentor = Convert.ToBoolean(reader["IsMentor"]),
                         OfferID = reader["OfferID"] != DBNull.Value ? Convert.ToInt32(reader["OfferID"]) : (int?)null,
-                        Password = reader["Password"]?.ToString(),
                         Picture = reader["Picture"]?.ToString(),
                         Gender = reader["Gender"].ToString(),
 
@@ -1148,7 +1158,6 @@ public int UpdateUserProfile(int id, User Updateuser)
                     user.FirstName = reader["FirstName"].ToString();
                     user.LastName = reader["LastName"].ToString();
                     user.Email = reader["Email"].ToString();
-                    user.Password = reader["Password"].ToString();
                     user.Picture = reader["Picture"].ToString();
                     user.Experience = reader["Experience"].ToString();
                     user.FacebookLink = reader["FacebookLink"].ToString();
@@ -1306,7 +1315,7 @@ public int UpdateUserProfile(int id, User Updateuser)
                         {
                             FileID = reader.GetInt32("FileID"),
                             FileName = reader.GetString("FileName"),
-                            FilePath = reader.IsDBNull("FilePath") ? null : reader.GetString("FilePath"),
+                            FilePath = Tokens.FileLink(reader.GetInt32("FileID")),
                             FileType = reader.IsDBNull("FileType") ? null : reader.GetString("FileType"),
                             UserID = reader.GetInt32("UserID")
                         };

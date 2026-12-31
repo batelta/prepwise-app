@@ -44,8 +44,9 @@ BEGIN
   IF @@ROWCOUNT>0 EXEC SetUserLists @UserID, @CareerField, @Roles, @Company, @Language;
 END
 GO
-CREATE OR ALTER PROCEDURE SP_FindUserByEmailPassword @Email NVARCHAR(200), @Password NVARCHAR(100) AS
-  SELECT * FROM Users WHERE Email=@Email AND Password=@Password COLLATE Latin1_General_BIN2;
+-- the server checks the password itself, against the hash
+CREATE OR ALTER PROCEDURE SP_FindUserByEmail @Email NVARCHAR(200) AS
+  SELECT * FROM Users WHERE Email=@Email;
 GO
 CREATE OR ALTER VIEW vUserDetails AS
   SELECT u.*,

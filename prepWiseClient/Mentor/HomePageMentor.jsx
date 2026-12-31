@@ -50,8 +50,7 @@ const [jobSeekeremail,setJobSeekerEmail]=useState("");
     if (Loggeduser) {
         setProfileImage(Loggeduser.picture); 
         setUser(Loggeduser);
-        console.log(Loggeduser);
-        loginAsUser(Loggeduser.email, Loggeduser.password);
+        loadMyProfile();
         // טעינת ההתאמות
         fetchUserMatches(Loggeduser.userId || Loggeduser.id); 
         // טעינת הסשנים הקרובים - הוספה חדשה
@@ -178,34 +177,11 @@ const formatSessionDateTime = (dateTime) => {
         }
     };
   
-    const loginAsUser=async (email,password )=>{
-        console.log(email,password,Loggeduser.password)
+    const loadMyProfile = async () =>{
     
         try{
           console.log("Sending request to API...");
-      const API_URL = `${apiUrlStart}/api/Users/SearchUser` 
-          const response =await fetch (API_URL, { 
-            method: 'POST', 
-            headers: {
-              'Content-Type': 'application/json' 
-            },
-            body: JSON.stringify({ 
-                UserId: 0,
-                FirstName: "String",
-                LastName: "String",
-                Email: email,
-                Password: password,
-                CareerField: ["String"], 
-                Roles: ["String"], 
-                Company: ["String"], 
-                Experience: "String",
-                Picture: "String",
-                Language: ["String"], 
-                FacebookLink: "String",
-                LinkedInLink: "String",
-                IsMentor:false
-            })
-          });
+      const response = await fetch(`${apiUrlStart}/api/Users?userId=${Loggeduser.id}`);
     
           console.log("response ok?", response.ok);
     

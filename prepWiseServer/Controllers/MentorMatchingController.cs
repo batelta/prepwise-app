@@ -33,6 +33,7 @@ namespace prepWise.Controllers
             try
             {
                 int userID = request.GetProperty("userID").GetInt32();
+                if (userID != User.Id()) return SignedInUser.Denied();
                 string gender = request.GetProperty("gender").GetString();
                 bool mentorRole = request.GetProperty("mentorRole").GetBoolean();
                 string guidanceType = request.GetProperty("guidanceType").GetString();
@@ -82,6 +83,7 @@ namespace prepWise.Controllers
 
 
         [HttpGet("export-feature-data")]
+        [Access(Admin = true)]
         public IActionResult ExportFeatureData()
         {
             try
@@ -135,6 +137,7 @@ namespace prepWise.Controllers
 
 
         [HttpGet("UserMatches/{userId}")]
+        [Access(Self = "userId")]
         public IActionResult GetAllUserMatches(int userId, [FromQuery] string userType)
         {
             try
@@ -156,6 +159,7 @@ namespace prepWise.Controllers
 
 
         [HttpGet("get-graphs/{version}")]
+        [Access(Admin = true)]
         public async Task<IActionResult> GetGraphs(int version)
         {
             var path = Path.Combine(Directory.GetCurrentDirectory(), "uploadedFiles", "Analytics", "Graphs", $"v{version}", "weights.json");
@@ -184,6 +188,7 @@ namespace prepWise.Controllers
 
         //to show in Admin section the latest version when first render the page
         [HttpGet("get-latest-version")]
+        [Access(Admin = true)]
         public ActionResult GetLatestVersion()
         {
             try
@@ -207,6 +212,7 @@ namespace prepWise.Controllers
 
         [ApiExplorerSettings(IgnoreApi = true)]
         [HttpGet("get-all-versions")]
+        [Access(Admin = true)]
         public ActionResult GetAllVersions()
         {
             try
@@ -238,6 +244,7 @@ namespace prepWise.Controllers
 
         [ApiExplorerSettings(IgnoreApi = true)]
         [HttpPost("run-analysis")]
+        [Access(Admin = true)]
         public async Task<IActionResult> RunAnalysis([FromForm] IFormFile file)
         {
             Console.WriteLine(" RunAnalysis called");
@@ -332,6 +339,7 @@ namespace prepWise.Controllers
 
 
         [HttpPost("set-active-version/{version}")]
+        [Access(Admin = true)]
         public IActionResult SetActiveVersion(int version)
         {
             try
@@ -350,6 +358,7 @@ namespace prepWise.Controllers
 
         //import weights to DB and mark version as acvtive one
         [HttpPost("import-weights/{version}")]
+        [Access(Admin = true)]
         public IActionResult ImportWeights(int version)
         {
             try
@@ -410,6 +419,7 @@ namespace prepWise.Controllers
 
         //return true/false if this version Weights alredy in the DB
         [HttpGet("is-version-imported/{version}")]
+        [Access(Admin = true)]
         public IActionResult IsVersionImported(int version)
         {
             try
@@ -426,6 +436,7 @@ namespace prepWise.Controllers
         }
 
         [HttpGet("get-active-version")]
+        [Access(Admin = true)]
         public IActionResult GetActiveVersion()
         {
             try

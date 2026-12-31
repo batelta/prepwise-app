@@ -147,7 +147,6 @@ export default function Application({ applicationID: propID }) {
   // get conected user inforamtion
   useEffect(() => {
     if (Loggeduser) {
-      console.log("Logged user:", Loggeduser);
       console.log("User ID:", Loggeduser.id);
       setUser(Loggeduser);
     }

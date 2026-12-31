@@ -13,7 +13,6 @@ const MessagesScreen = () => {
     const appliedStyles = layoutOS === 'web' ? Webstyles : styles;
 
   const handleUserSelect = (user) => {
-    console.log('inside message screen:',Loggeduser)
 
     navigation.navigate('ChatScreen', {
         user: Loggeduser,

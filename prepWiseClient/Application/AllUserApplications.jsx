@@ -76,7 +76,6 @@ import { apiUrlStart } from '../api'
     useEffect(() => {
       if (!isFocused) return;
       const fetchApplications = async () => {
-        console.log("Loggeduser changed:", Loggeduser);
   
         if (!Loggeduser?.id) {
           console.log("No user found, redirecting to SignIn");

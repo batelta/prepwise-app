@@ -42,5 +42,6 @@
 
 - כתובת השרת: `prepWiseClient/api.jsx`.
 - חיבור למסד הנתונים: `prepWiseServer/appsettings.json`.
+- מפתח החתימה של הכניסה לחשבון: `prepWiseServer/auth.key`. נוצר לבד, לא עולה לגיט. אם הוא נמחק, כולם צריכים להתחבר מחדש.
 - מפתח Gemini: `prepWiseServer/appsettings.Local.json` (לא עולה לגיט).
 - הגדרות Firebase ומיילים ליצירת קשר: `prepWiseClient/.env.local` (לא עולה לגיט). אחרי שינוי צריך לארוז מחדש.

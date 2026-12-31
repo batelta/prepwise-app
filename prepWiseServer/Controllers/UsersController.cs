@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using prepWise.BL;
 using prepWise.DAL;
 
@@ -21,8 +22,12 @@ namespace prepWise.Controllers
         //insert new user
         [HttpPost]
         [Consumes("multipart/form-data")]
+        [AllowAnonymous]
         public IActionResult insertNewUser([FromForm] RegisterUserForm form)
         {
+            if (form.Password.Length < Passwords.MinLength)
+                return BadRequest("The password is too short.");
+
             try
             {
                 User newUser = form.IsMentor
@@ -86,7 +91,8 @@ namespace prepWise.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, $"Error: {ex.Message}\n\n{ex.StackTrace}");
+                Console.WriteLine(ex);
+                return StatusCode(500, "Registration failed.");
             }
         }
 
@@ -97,6 +103,7 @@ namespace prepWise.Controllers
 
         //GET: api/<UsersController>
         [HttpGet]
+        [Access(Profile = "userId", OrAdmin = true)]
         public User Get(int userId)
         {
             User user = new User();
@@ -105,24 +112,39 @@ namespace prepWise.Controllers
 
         // PUT api/<UsersController>/5
         [HttpPut("{id}")]
-        public int Put(int id, [FromBody] User updatedUser)
+        [Access(Self = "id")]
+        public IActionResult Put(int id, [FromBody] User updatedUser)
         {
-            return updatedUser.updateUser(id);
+            if (updatedUser.Password?.Length is > 0 and < Passwords.MinLength)
+                return BadRequest("The password is too short.");
+            return Ok(updatedUser.updateUser(id));
         }
 
 
         ///to login to specific user using mail and password
         ///
         [HttpPost("SearchUser")]
-        public User SearchUser([FromBody] User user)
+        [AllowAnonymous]
+        public IActionResult SearchUser([FromBody] User user)
         {
-            return user.FindUser(); // This will return the UsersList
+            User? found = user.FindUser();
+            if (found == null)
+                return Unauthorized(new { message = "Wrong email or password." });
+
+            var account = AccessDB.GetAccount(found.UserID)!.Value;
+            return Ok(new
+            {
+                found.UserID, found.FirstName, found.LastName, found.Email, found.Picture, found.Experience, found.FacebookLink, found.LinkedInLink, found.IsMentor,
+                account.isAdmin,
+                token = Tokens.Create(found.UserID, account.passwordHash)
+            });
         }
 
         /// or
 
         // DELETE api/<UsersController>/5
         [HttpDelete("Deletebyid")]
+        [Access(Self = "userid", OrAdmin = true)]
         public void Delete(int userid)
         {
             User user = new User();
@@ -130,6 +152,7 @@ namespace prepWise.Controllers
         }
 
         [HttpPost("traits")]
+        [Access(Self = "traits.UserID")]
         public IActionResult PostUserTraits([FromBody] UserTraits traits)
         {
             try
@@ -147,6 +170,7 @@ namespace prepWise.Controllers
         }
 
         [HttpGet("{id}/Traits")]
+        [Access(Self = "id")]
         public IActionResult GetUserTraits(int id)
         {
             try
@@ -167,6 +191,7 @@ namespace prepWise.Controllers
 
 
         [HttpGet("all")]
+        [Access(Admin = true)]
         public IActionResult GetAllUsers()
         {
             try
@@ -191,6 +216,7 @@ namespace prepWise.Controllers
             public int MentorID { get; set; }
         }
         [HttpPost("confirm")]
+        [Access(Self = "request.JobSeekerID")]
         public IActionResult ConfirmMentorSelection([FromBody] ConfirmMatchRequest request)
         {
             try
@@ -215,6 +241,7 @@ namespace prepWise.Controllers
 
         [HttpGet]
         [Route("MentorOffer/MyRegistrations")]
+        [Access(Self = "userId")]
         public IActionResult GetMyRegistrations([FromQuery] int userId)
         {
             try
@@ -232,6 +259,7 @@ namespace prepWise.Controllers
 
         [HttpPost]
         [Route("RegisterToOffer")]
+        [Access(Self = "registration.UserID")]
         public IActionResult RegisterToOffer([FromBody] MentorOfferRegistration registration)
         {
             try
@@ -259,6 +287,7 @@ namespace prepWise.Controllers
 
 
         [HttpDelete("{userId}/mentorOffers/{offerId}/unregister")]
+        [Access(Self = "userId")]
         public IActionResult UnregisterFromMentorOffer(int userId, int offerId)
         {
             try

@@ -21,6 +21,7 @@ namespace prepWise.Controllers
         // GET api/<JobSeekersController>/5
 
         [HttpGet("{id}/applications")]
+        [Access(Self = "id")]
         public IActionResult GetUserApplications(int id, [FromQuery] bool showArchived = false)
         {
             try
@@ -41,6 +42,7 @@ namespace prepWise.Controllers
 
 
         [HttpGet("{userID}/applications/{applicationID}")]
+        [Access(Self = "userID")]
         public IActionResult GetApplicationById(int userID, int applicationID)
         {
             try
@@ -66,6 +68,7 @@ namespace prepWise.Controllers
         // POST api/<JobSeekersController>
 
         [HttpPost("{userID}/applications")]
+        [Access(Self = "userID")]
         public IActionResult Post(int userID, [FromBody] Application application)
         {
             if (application == null)
@@ -89,6 +92,7 @@ namespace prepWise.Controllers
         }
 
         [HttpPost("{userID}/applications/{applicationID}/contacts")]
+        [Access(Self = "userID")]
         public IActionResult AddContactToApplication(int userID, int applicationID, [FromBody] Contact contact)
         {
             if (contact == null)
@@ -122,6 +126,7 @@ namespace prepWise.Controllers
 
       
         [HttpPut("{userID}/applications/{applicationID}")]
+        [Access(Self = "userID")]
         public IActionResult UpdateApplication(int userID, int applicationID, [FromBody] Application updatedApplication)
         {
             try
@@ -149,6 +154,7 @@ namespace prepWise.Controllers
         [HttpPut("{userID}/applications/{applicationID}/contacts/{contactID}")]
 
 
+        [Access(Self = "userID")]
         public IActionResult UpdateContact(int userID, int applicationID, int contactID, [FromBody] Contact contact)
         {
             if (contact == null)
@@ -182,6 +188,7 @@ namespace prepWise.Controllers
 
 
         [HttpPut("updateStatus/{userID}/{applicationID}")]
+        [Access(Self = "userID")]
         public IActionResult UpdateApplicationStatus(int userID, int applicationID, [FromBody] string newStatus)
         {
             try
@@ -197,6 +204,7 @@ namespace prepWise.Controllers
         }
 
         [HttpPut("unarchiveById/{userID}/{applicationID}")]
+        [Access(Self = "userID")]
         public IActionResult UnarchiveApplication(int userID, int applicationID)
         {
             try
@@ -213,6 +221,7 @@ namespace prepWise.Controllers
 
         // DELETE api/<JobSeekersController>/5
         [HttpDelete("deleteById/{userID}/{applicationID}")]
+        [Access(Self = "userID")]
         public List<Application> Delete(int userID, int applicationID)
         {
             JobSeeker jobSeeker = new JobSeeker { UserID = userID };
@@ -220,6 +229,7 @@ namespace prepWise.Controllers
         }
 
         [HttpDelete("deleteContact/{userID}/applications/{applicationID}/contacts/{contactID}")]
+        [Access(Self = "userID")]
         public IActionResult DeleteContactFromApplication(int userID, int applicationID, int contactID)
         {
             try

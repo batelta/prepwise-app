@@ -135,7 +135,6 @@ export default function ApplicationSplitView() {
 
   /*useEffect(() => {
     if (Loggeduser?.id) {
-      console.log("logged user in SPLIT", Loggeduser);
       fetchApps(Loggeduser.id);
       setUserID(Loggeduser.id);
     }

@@ -15,12 +15,17 @@ namespace prepWise.BL
 
 
 
+        // where the file is on the disk
+        public string FullPath() => Path.Combine(Directory.GetCurrentDirectory(), "uploadedFiles", "userFiles", Path.GetFileName(FilePath));
+
         public static UserFile Save(IFormFile file, string fileType)
         {
             var uploadFolder = Path.Combine(Directory.GetCurrentDirectory(), "uploadedFiles", "userFiles");
             Directory.CreateDirectory(uploadFolder);
 
-            var uniqueFileName = $"{Guid.NewGuid()}_{Path.GetFileName(file.FileName)}";
+            // the name on the disk is ours, the original name is kept in the database
+            var extension = Path.GetExtension(file.FileName);
+            var uniqueFileName = Guid.NewGuid() + (System.Text.RegularExpressions.Regex.IsMatch(extension, @"^\.[A-Za-z0-9]{1,8}$") ? extension : "");
             var fullPath = Path.Combine(uploadFolder, uniqueFileName);
 
             using (var stream = new FileStream(fullPath, FileMode.Create))
@@ -29,7 +34,6 @@ namespace prepWise.BL
             }
 
             var relativePath = $"/Images/UserFiles/{uniqueFileName}";
-            //var relativePath = $"/Images/userFiles/{uniqueFileName}";
 
 
             return new UserFile

@@ -1,5 +1,6 @@
 # keys and settings of one computer
 appsettings.Local.json
+auth.key
 .env*.local
 
 # dependencies and build output

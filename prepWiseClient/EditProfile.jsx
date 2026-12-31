@@ -20,6 +20,7 @@ import { UserContext } from './UserContext'; // adjust the path
 import defaultProfile from './assets/defaultProfileImage.jpg'; // make sure this path is correct
 import fields from './CareerFields.json';
 import {apiUrlStart} from './api';
+import { signIn } from './session';
 
 const { width,height } = Dimensions.get('window');
 const EditProfile = () => {
@@ -168,7 +169,6 @@ setUser(prevUser => ({ ...prevUser, [field]: value }));
   useEffect(() => {
     if (Loggeduser) {
       setUserID(Loggeduser.id);
-        console.log(Loggeduser);
       }
     }, [Loggeduser]);
 
@@ -192,7 +192,7 @@ setUser(prevUser => ({ ...prevUser, [field]: value }));
         firstName: fullUserData.firstName || "",
         lastName: fullUserData.lastName || "",
         email: fullUserData.email || "",
-        password: fullUserData.password || "",
+        password: "", // the server never sends it. Empty = keep the current one
         facebookLink: fullUserData.facebookLink || "",
         linkedinLink: fullUserData.linkedInLink || "",
         picture: fullUserData.picture === "string" 
@@ -312,11 +312,10 @@ const pickImage = async () => {
         const responseData = await response.json();
         console.log("User updated successfully:", responseData);
         //  Add userID only to the local object you're storing
-        const filteredUserData = {
-          password: updatedUser.password, 
-          email: updatedUser.email,       // Store the email if needed
-          id: userID,// Store the user id if needed
-        };
+        // a new password makes the old token invalid, so sign in with it. Otherwise the token stays.
+        const filteredUserData = updatedUser.password
+          ? (await signIn(updatedUser.email, updatedUser.password)).user
+          : { ...Loggeduser, email: updatedUser.email };
         //  Save to AsyncStorage with userID included
         await AsyncStorage.setItem("user", JSON.stringify(filteredUserData));
         setLoggedUser(filteredUserData); // ← This updates the context immediately!
@@ -426,7 +425,7 @@ const pickImage = async () => {
                     setUser({ ...user, password: text });
                     handleChange("password", text);
                   }}
-                  autoCapitalize="none" placeholder="Password"
+                  autoCapitalize="none" placeholder="New password (optional)"
                 />
                    <TouchableOpacity onPress={() => setSecureTextEntry(!secureTextEntry)} style={appliedStyles.eyeIcon}>
                   <Ionicons name={secureTextEntry ? "eye-off" : "eye"} size={24} color="#d6cbff" />

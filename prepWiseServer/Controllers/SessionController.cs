@@ -43,6 +43,7 @@ namespace prepWise.Controllers
 
 
         [HttpGet("userSessions/{jobseekerID}/{mentorID}")]
+        [Access(Self = "jobseekerID|mentorID")]
         public IActionResult GetSessionsForUser(int jobseekerID, int mentorID)
         {
             try
@@ -58,6 +59,7 @@ namespace prepWise.Controllers
         }
 
         [HttpPost("userAddSessions/{jobseekerID}/{mentorID}")]
+        [Access(Journey = "session.JourneyID")]
         public IActionResult AddSession(
     [FromBody] Session session,
     [FromQuery] string userType,
@@ -72,9 +74,9 @@ namespace prepWise.Controllers
                     return BadRequest("JourneyID is required.");
                 }
 
-                if (string.IsNullOrEmpty(userType) || (userType != "mentor" && userType != "jobSeeker"))
+                if (userType != (User.IsMentor() ? "mentor" : "jobSeeker"))
                 {
-                    return BadRequest("Missing or invalid userType. Must be 'mentor' or 'jobSeeker'.");
+                    return BadRequest("userType does not match the signed-in user.");
                 }
 
                 if (!string.IsNullOrEmpty(session.Notes))
@@ -118,6 +120,7 @@ namespace prepWise.Controllers
 
 
         [HttpPost("requestSession/{jobseekerID}/{mentorID}/{journeyID}")]
+        [Access(Journey = "journeyID")]
         public IActionResult RequestSession( int journeyID)
         {
             try
@@ -153,6 +156,7 @@ namespace prepWise.Controllers
             }
         }
         [HttpGet("PendingSessionsForMentor/{mentorId}")]
+        [Access(Self = "mentorId")]
         public IActionResult GetPendingSessionsForMentor(int mentorId)
         {
             try
@@ -168,6 +172,7 @@ namespace prepWise.Controllers
         }
 
         [HttpPost("approve/{sessionID}")]
+        [Access(SessionMentor = "sessionID")]
         public bool ApproveSession(int sessionID)
         {
             Session session = new Session();
@@ -175,6 +180,7 @@ namespace prepWise.Controllers
         }
 
         [HttpPost("reject/{sessionID}")]
+        [Access(SessionMentor = "sessionID")]
         public bool RejectSession(int sessionID)
         {
             Session session = new Session();
@@ -183,6 +189,7 @@ namespace prepWise.Controllers
 
 
         [HttpGet("{sessionId}")]
+        [Access(Session = "sessionId")]
         public IActionResult GetSessionForUser(int sessionId)
         {
             try
@@ -224,6 +231,7 @@ namespace prepWise.Controllers
 
 
         [HttpPut("update/{sessionID}")]
+        [Access(Session = "sessionID")]
         public IActionResult UpdateSession(
     int sessionID,
     [FromBody] Session updatedSession,
@@ -232,9 +240,9 @@ namespace prepWise.Controllers
             try
             {
 
-                if (string.IsNullOrEmpty(userType) || (userType != "mentor" && userType != "jobSeeker"))
+                if (userType != (User.IsMentor() ? "mentor" : "jobSeeker"))
                 {
-                    return BadRequest("Missing or invalid userType. Must be 'mentor' or 'jobSeeker'.");
+                    return BadRequest("userType does not match the signed-in user.");
                 }
 
                 // ✅ Use business logic class
@@ -266,6 +274,7 @@ namespace prepWise.Controllers
 
 
         [HttpGet("feedback/{sessionId}/{userID}")]
+        [Access(Session = "sessionId")]
         public IActionResult GetSessionFeedback(int sessionId,int userID)
         {
             try
@@ -287,6 +296,7 @@ namespace prepWise.Controllers
         }
 
         [HttpPost("feedback")]
+        [Access(Session = "sessionId", Self = "submittedBy")]
         public IActionResult AddOrUpdateSessionFeedback(int sessionId, int submittedBy, double rating,
                [FromQuery] string? comment = null) // ✅ allow null properly
         {
@@ -322,6 +332,7 @@ namespace prepWise.Controllers
 
 
         [HttpPost("{sessionID}/tasks")]
+        [Access(Session = "sessionID")]
         public IActionResult AddTaskToSession(int sessionID, [FromBody] Dictionary<string, object> taskData)
         {
             try
@@ -338,6 +349,7 @@ namespace prepWise.Controllers
 
                 string title = titleElement.GetString();
                 int jobSeekerID = jobSeekerIdElement.GetInt32();  // <-- correct way
+                if (!AccessDB.IsJobSeekerOfSession(jobSeekerID, sessionID)) return SignedInUser.Denied();
                 string description = descriptionElement.ValueKind != JsonValueKind.Undefined ? descriptionElement.GetString() : "";
 
                 Session logic = new Session();
@@ -353,6 +365,7 @@ namespace prepWise.Controllers
 
 
         [HttpGet("{sessionID}/tasks")]
+        [Access(Session = "sessionID")]
         public IActionResult GetTasksForSession(int sessionID)
         {
             try
@@ -369,6 +382,7 @@ namespace prepWise.Controllers
 
 
         [HttpPost("TaskCompletion")]
+        [Access(Task = "request.TaskID", Self = "request.JobSeekerID")]
         public IActionResult UpsertTaskCompletion([FromBody] TaskCompletionRequest request)
         {
             try
@@ -396,6 +410,7 @@ namespace prepWise.Controllers
         }
 
         [HttpGet("CompletedTasks")]
+        [Access(Session = "sessionId")]
         public IActionResult GetCompletedTasks([FromQuery] int sessionId, [FromQuery] int jobSeekerId)
         {
             try
@@ -412,6 +427,7 @@ namespace prepWise.Controllers
 
 
         [HttpGet("TaskProgress/{jobSeekerId}")]
+        [Access(Self = "jobSeekerId")]
         public IActionResult GetTaskProgress(int jobSeekerId)
         {
             try
@@ -430,6 +446,7 @@ namespace prepWise.Controllers
             }
         }
         [HttpDelete("{sessionID}/tasks/{taskID}")]
+        [Access(Task = "taskID")]
         public IActionResult DeleteTask(int sessionID, int taskID)
         {
             try
@@ -448,6 +465,7 @@ namespace prepWise.Controllers
             }
         }
         [HttpPut("{sessionID}/tasks/{taskID}")]
+        [Access(Task = "taskID")]
         public IActionResult UpdateTask(int sessionID, int taskID, [FromBody] Dictionary<string, string> taskData)
         {
             try
@@ -472,6 +490,7 @@ namespace prepWise.Controllers
             }
         }
         [HttpGet("UpcomingSessionsForMentor/{mentorId}")]
+        [Access(Self = "mentorId")]
         public IActionResult GetUpcomingSessionsForMentor(int mentorId)
         {
             try
@@ -497,6 +516,7 @@ namespace prepWise.Controllers
         */
 
         [HttpPut("archive/{sessionId}")]
+        [Access(Session = "sessionId")]
         public IActionResult ArchiveSession(int sessionId)
         {
             if (sessionId <= 0)

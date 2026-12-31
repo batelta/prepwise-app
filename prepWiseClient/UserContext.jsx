@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 //import meetingNotifications from './MeetingNotifications'; 
 import GlobalNotifications from './GlobalNotifications'; 
 import { ModalHost } from './AppModal';
+import { setOnSignedOut } from './session';
 
 export const UserContext = createContext();
 
@@ -14,9 +15,11 @@ export const UserProvider = ({ children, navigationRef }) => {
   const loadUser = async () => {
     try {
       const storedUser = await AsyncStorage.getItem('user');
-      if (storedUser) {
-        setLoggedUser(JSON.parse(storedUser));
-        console.log('Loaded from storage:', storedUser);
+      const user = storedUser ? JSON.parse(storedUser) : null;
+      if (user?.token) {
+        setLoggedUser(user);
+      } else if (user) {
+        await AsyncStorage.removeItem('user'); // saved by an older version, with the password. Sign in again
       }
     } catch (error) {
       console.error("Error loading user from storage:", error);
@@ -27,6 +30,10 @@ export const UserProvider = ({ children, navigationRef }) => {
 
   useEffect(() => {
     loadUser();
+    setOnSignedOut(() => {
+      setLoggedUser(null);
+      if (navigationRef?.isReady()) navigationRef.reset({ index: 0, routes: [{ name: 'SignIn' }] });
+    });
   }, []);
 
   // ✅ מאזין לשינויים בניווט (כשה־navigation מוכן)

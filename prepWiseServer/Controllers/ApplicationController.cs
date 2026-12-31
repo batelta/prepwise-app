@@ -12,6 +12,7 @@ namespace prepWise.Controllers
     public class ApplicationController : ControllerBase
     {
         [HttpGet]
+        [Access(Admin = true)]
         public IEnumerable<Application> Get()
         {
             Application application = new Application();
@@ -169,6 +170,7 @@ HTML content:
                  return StatusCode(500, ex.Message);
              }
          }*/
+        [Access(Application = "req.ApplicationID", File = "req.FileID")]
 
 
         public IActionResult LinkFileToApplication([FromBody] LinkRequest req)

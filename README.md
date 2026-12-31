@@ -31,6 +31,7 @@ Final project, built by Batel Tesema, Shahar Hekter and Or Elbaz.
 | App | React Native 0.76, Expo 52, React Navigation, React Native Paper |
 | Server | ASP.NET Core 6 Web API |
 | Database | SQL Server, stored procedures |
+| Sign-in | Signed tokens (JWT), hashed passwords |
 | Chat and notifications | Firebase Firestore |
 | AI | Google Gemini |
 | Matching analysis | Python, pandas, scikit-learn |
@@ -58,5 +59,7 @@ You need Windows, SQL Server, the .NET 6 SDK, Node.js and Android Studio with a 
 3. **Firebase:** copy `prepWiseClient/.env.example` to `prepWiseClient/.env.local` and fill it in.
 4. **App packages:** run `npm install` in `prepWiseClient`.
 5. **Start:** open `Start PrepWise.bat`. It starts the server, the virtual phone and the app. The first time, get Expo Go by running `npx expo start --android` in `prepWiseClient` once.
+
+A database that was created before sign-in used tokens needs `04_upgrade_security.sql` once. The server hashes any text passwords when it starts, and creates its signing key in `prepWiseServer/auth.key`, which is not in git.
 
 Demo users for the local database are in `03_seed.sql`. More details, in Hebrew: [docs/run-locally.he.md](docs/run-locally.he.md).

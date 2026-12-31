@@ -46,7 +46,6 @@ import { apiUrlStart } from '../api'
     useEffect(() => {
       if (Loggeduser) {
         setUserID(Loggeduser.id);
-        console.log(Loggeduser);
       }
     }, [Loggeduser]);
   

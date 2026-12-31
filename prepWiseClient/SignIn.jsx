@@ -21,11 +21,10 @@ import {
   Inter_200ExtraLight,
 } from "@expo-google-fonts/inter";
 import CustomPopup from "./CustomPopup"; // Import the custom popup
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import Icon from "react-native-vector-icons/MaterialCommunityIcons"; // Or any other icon set
 import { useContext } from "react";
 import { UserContext } from "./UserContext"; // adjust the path
-import { apiUrlStart } from "./api";
+import { signIn } from "./session";
 
 const { height, width } = Dimensions.get("window");
 
@@ -37,74 +36,20 @@ const SignIn = ({ navigation }) => {
   const [errorPopupVisible, setErrorPopupVisible] = useState(false);
 
   ///admin section
-  const ADMIN_EMAILS = ["admin@gmail.com"];
   const [isAdmin, setIsAdmin] = useState(false);
 
   const loginAsUser = async (email, password) => {
     try {
-      console.log("Sending request to API...");
-      const API_URL = `${apiUrlStart}/api/Users/SearchUser`;
-      const response = await fetch(API_URL, {
-        method: "POST", // Specify that this is a POST request
-        headers: {
-          "Content-Type": "application/json", // Indicate that you're sending JSON data
-        },
-        body: JSON.stringify({
-          // Convert the user data into a JSON string
-          UserId: 0,
-          FirstName: "String",
-          LastName: "String",
-          Email: email,
-          Password: password,
-          CareerField: ["String"], // Convert to an array
-          Roles: ["String"], // Convert to an array
-          Company: ["String"], // Convert to an array
-          Experience: "String",
-          Picture: "String",
-          Language: ["String"], // Convert to an array
-          FacebookLink: "String",
-          LinkedInLink: "String",
-          IsMentor: false,
-        }),
-      });
-
-      console.log("response ok?", response.ok);
-
-      if (response.ok) {
-        const rawText = await response.text();
-        console.log("response text:", rawText);
-
-        if (rawText === "") {
-          console.log("User not found (empty response)");
-          setErrorPopupVisible(true); // Show custom popup
-          return;
-        }
-
-        const userData = JSON.parse(rawText); // Safe to parse now
-        console.log("Parsed user:", userData);
-
-        const filteredUserData = {
-          password: userData.password,
-          email: userData.email,
-          id: userData.userID,
-        };
-
-        await AsyncStorage.setItem("user", JSON.stringify(filteredUserData));
-        setLoggedUser(filteredUserData);
-        setIsMentor(userData.isMentor);
-
-        // ✅ כאן נוסיף בדיקת אדמין
-        if (ADMIN_EMAILS.includes(userData.email)) {
-          setIsAdmin(true);
-        } else {
-          setIsAdmin(false);
-        }
-
-        setSuccessPopupVisible(true); // Success popup
-      } else {
-        console.error("API response not OK");
-        setErrorPopupVisible(true);
+      const signedIn = await signIn(email, password);
+      if (!signedIn) {
+        setErrorPopupVisible(true); // wrong email or password
+        return;
       }
+
+      setLoggedUser(signedIn.user);
+      setIsMentor(signedIn.profile.isMentor);
+      setIsAdmin(signedIn.profile.isAdmin);
+      setSuccessPopupVisible(true); // Success popup
     } catch (error) {
       console.error("Error in loginAsUser:", error);
       setErrorPopupVisible(true);

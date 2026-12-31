@@ -14,11 +14,11 @@ import { Inter_400Regular,
   import CareerFieldSelector from './CareerFieldSelector';
   import RolesSelector from './RolesSelector';
 import { Button, Checkbox } from 'react-native-paper';
-  import AsyncStorage from '@react-native-async-storage/async-storage';
  import { useContext } from 'react';
  import { UserContext } from './UserContext'; // adjust the path
  import * as DocumentPicker from "expo-document-picker";
 import {apiUrlStart} from './api';
+import { signIn } from './session';
 
   const { width } = Dimensions.get('window');
 
@@ -386,58 +386,14 @@ console.log("Registration error:", error);
 ///here we are fetching the new user info from our database in order to save his info in the local storage
 const loginAsUser = async (email, password) => {
     try {
-      console.log("Sending request to API...");
-      const API_URL = `${apiUrlStart}/api/Users/SearchUser`
-  
-      const response = await fetch(API_URL, {
-        method: 'POST', // Specify that this is a POST request
-        headers: {
-          'Content-Type': 'application/json' // Indicate that you're sending JSON data
-        },
-        body: JSON.stringify({ // Convert the user data into a JSON string
-          UserId: 0,
-          FirstName: "String",
-          LastName: "String",
-          Email: email,
-          Password: password,
-          CareerField: ["String"], // Convert to an array
-          Roles: ["String"], // Convert to an array
-          Experience: "String",
-          Company: ["String"],
-          Picture: "String",
-          Language: ["String"], // Convert to an array
-          FacebookLink: "String",
-          LinkedInLink: "String",
-          IsMentor: false
-        })
-      });
-  
-      console.log("response ok?", response.ok);
-  
-      if (response.ok) {
-        console.log('User found');
-        
-        const userData = await response.json(); // get the full user details
-        console.log('User :',userData);
-      // save only the fields you need (password, email, id)
-      const filteredUserData = {
-        password: userData.password, 
-        email: userData.email,       
-        id: userData.userID,      
-      };
-      console.log("filtered",filteredUserData)
-        //store the full user data
-        await AsyncStorage.setItem("user", JSON.stringify(filteredUserData));
-        setLoggedUser(filteredUserData);
-        setSuccessPopupVisible(true);
-  
-      } else {
-        setErrorPopupVisible(true);
-        throw new Error('Failed to find user');
-      }
-  
+      const signedIn = await signIn(email, password);
+      if (!signedIn) throw new Error('Failed to find user');
+
+      setLoggedUser(signedIn.user);
+      setSuccessPopupVisible(true);
     } catch (error) {
       console.log(error);
+      setErrorPopupVisible(true);
     }
   };
   const [fontsLoaded] = useFonts({

@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using prepWise.BL;
 
 // For more information on enabling Web API for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
@@ -18,6 +19,7 @@ namespace prepWise.Controllers
 
         // GET api/<MentorsController>/5
         [HttpGet("{userId}")]
+        [Access(Profile = "userId", OrAdmin = true)]
         public User Get(int userId)
         {
             Mentor mentor = new Mentor();
@@ -49,13 +51,17 @@ namespace prepWise.Controllers
 
         // POST api/<MentorsController>
         [HttpPost]
-        public int PostMentor([FromBody] Mentor mentor)
+        [AllowAnonymous]
+        public IActionResult PostMentor([FromBody] Mentor mentor)
         {
-            return mentor.insertNewUser();
+            if ((mentor.Password?.Length ?? 0) < Passwords.MinLength)
+                return BadRequest("The password is too short.");
+            return Ok(mentor.insertNewUser());
         }
 
         [HttpPost]
         [Route("MentorOffer")]
+        [Access(Mentor = true, Self = "offer.MentorUserID")]
         public IActionResult CreateMentorOffer([FromBody] MentorOffer offer)
         {
             try
@@ -74,14 +80,18 @@ namespace prepWise.Controllers
 
         // PUT api/<MentorsController>/5
         [HttpPut("{id}")]
-        public int Put(int id, [FromBody] Mentor mentor)
+        [Access(Self = "id")]
+        public IActionResult Put(int id, [FromBody] Mentor mentor)
         {
-            return mentor.updateUser(id);
+            if (mentor.Password?.Length is > 0 and < Passwords.MinLength)
+                return BadRequest("The password is too short.");
+            return Ok(mentor.updateUser(id));
 
         }
 
         [HttpPut]
         [Route("MentorOfferUpdate")]
+        [Access(Offer = "offer.OfferID")]
         public IActionResult UpdateMentorOffer([FromBody] MentorOffer offer)
         {
             try
@@ -132,6 +142,7 @@ namespace prepWise.Controllers
 
         [HttpDelete]
         [Route("MentorOffer/{offerId}")]
+        [Access(Offer = "offerId")]
         public IActionResult DeleteMentorOffer(int offerId)
         {
             try
@@ -148,6 +159,7 @@ namespace prepWise.Controllers
         }
 
         [HttpGet("mentorOffersforJS/{userId}")]
+        [Access(Self = "userId")]
         public IActionResult GetMentorOffersForUser(int userId)
         {
             try
@@ -187,6 +199,7 @@ namespace prepWise.Controllers
         }
 
         [HttpGet("companies")]
+        [AllowAnonymous]
         public IActionResult GetMentorCompanies()
         {
             var companies = Mentor.GetMentorCompanies();

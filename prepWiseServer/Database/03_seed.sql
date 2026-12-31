@@ -12,8 +12,10 @@ SET IDENTITY_INSERT MatchingWeightVersions ON;
 INSERT MatchingWeightVersions (WeightVersionID,IsActiveVersion) VALUES (44,1),(45,0),(46,0);
 SET IDENTITY_INSERT MatchingWeightVersions OFF;
 INSERT MatchingWeights VALUES (44,'Language',0.2),(44,'LanguageImportant',0.3),(44,'Gender',0.15),(44,'GenderImportant',0.23),(44,'CareerField',0.25),(44,'Company',0.1),(44,'CompanyImportant',0.15),(44,'SocialStyle',0.08),(44,'GuidanceStyle',0.08),(44,'CommunicationStyle',0.07),(44,'LearningStyle',0.07),(44,'Role',0.2),(44,'JobExperienceLevel',0.06);
+-- the server replaces these demo passwords with hashes when it starts
 CREATE TABLE #new (UserID INT);
 INSERT #new EXEC SP_InsertNewUser @FirstName=N'Admin',@LastName=N'PrepWise',@Email=N'admin@gmail.com',@Password=N'Admin123',@Picture=N'string',@CareerField=N'',@Roles=N'',@Company=N'',@Experience=N'I''m a seasoned expert in my area. (10+ years)',@Language=N'English',@FacebookLink=N'',@LinkedInLink=N'',@IsMentor=0,@MentoringType=NULL,@IsHr=NULL,@Gender=NULL;
+UPDATE Users SET IsAdmin=1 WHERE Email=N'admin@gmail.com';
 INSERT #new EXEC SP_InsertNewUser @FirstName=N'Demo',@LastName=N'Seeker',@Email=N'seeker@prepwise.test',@Password=N'Seeker123',@Picture=N'string',@CareerField=N'Software Development',@Roles=N'Front-End Developer,Full-Stack Developer',@Company=N'',@Experience=N'I have some experience, but I''m still learning! (1-2 years)',@Language=N'English,Hebrew',@FacebookLink=N'',@LinkedInLink=N'',@IsMentor=0,@MentoringType=NULL,@IsHr=NULL,@Gender=NULL;
 INSERT #new EXEC SP_InsertNewUser @FirstName=N'Demo',@LastName=N'Mentor',@Email=N'mentor@prepwise.test',@Password=N'Mentor123',@Picture=N'string',@CareerField=N'Software Development',@Roles=N'Front-End Developer,Technical Lead',@Company=N'Wix',@Experience=N'I have extensive experience and lead projects. (8+ years)',@Language=N'English,Hebrew',@FacebookLink=N'',@LinkedInLink=N'',@IsMentor=1,@MentoringType=N'All-in-One',@IsHr=0,@Gender=N'Female';
 INSERT UserTraits SELECT UserID,N'Introvert',N'Structured',N'Calm',N'StepByStep',N'Beginner' FROM Users WHERE Email=N'mentor@prepwise.test';

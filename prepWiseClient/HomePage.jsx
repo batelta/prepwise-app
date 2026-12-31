@@ -84,14 +84,14 @@ const [completedTasks, setCompletedTasks] = useState(0);
   }, [fetchQuery]);
 
  // This runs only once when Loggeduser is first set
- // FIX 6: Optimize the loginAsUser effect
+ // FIX 6: Optimize the loadMyProfile effect
  useEffect(() => {
-  if (Loggeduser?.id && Loggeduser?.email && Loggeduser?.password ) {
-      loginAsUser(Loggeduser.email, Loggeduser.password);
+  if (Loggeduser?.id) {
+      loadMyProfile();
           fetchTaskProgress(Loggeduser.id);
 
   }
-}, [Loggeduser?.id, Loggeduser?.email, Loggeduser?.password]);
+}, [Loggeduser?.id]);
   
 
 const fetchTaskProgress = async (jobSeekerId) => {
@@ -138,35 +138,12 @@ useFocusEffect(
 
   
     
-     // FIX 5: Optimize loginAsUser function
-     const loginAsUser = useCallback(async (email, password) => {
-      console.log(email, password, Loggeduser.password);
+     // FIX 5: Optimize loadMyProfile function
+     const loadMyProfile = useCallback(async () => {
 
       try {
           console.log("Sending request to API...");
-          const API_URL = `${apiUrlStart}/api/Users/SearchUser`;
-          const response = await fetch(API_URL, {
-              method: 'POST',
-              headers: {
-                  'Content-Type': 'application/json'
-              },
-              body: JSON.stringify({
-                  UserId: 0,
-                  FirstName: "String",
-                  LastName: "String",
-                  Email: email,
-                  Password: password,
-                  CareerField: ["String"],
-                  Roles: ["String"],
-                  Company: ["String"],
-                  Experience: "String",
-                  Picture: "String",
-                  Language: ["String"],
-                  FacebookLink: "String",
-                  LinkedInLink: "String",
-                  IsMentor: false
-              })
-          });
+          const response = await fetch(`${apiUrlStart}/api/Users?userId=${Loggeduser.id}`);
 
           console.log("response ok?", response.ok);
 
@@ -192,7 +169,7 @@ useFocusEffect(
       } catch (error) {
           console.log(error);
       }
-  }, [apiUrlStart, Loggeduser.password]);
+  }, [Loggeduser?.id]);
 
 
       const handleDelete = async (applicationID) => {

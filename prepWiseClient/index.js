@@ -1,5 +1,6 @@
 import { registerRootComponent } from 'expo';
 import './webAlert';
+import './session';
 
 import App from './App';
 

@@ -61,7 +61,7 @@ export default function UsersListScreen() {
     };
     } catch (error) {
       console.error('❌ Error fetching user details:', error);
-      return { name: 'Unknown', image: null };
+      return { name: null, image: null };
     }
   };
 
@@ -110,7 +110,10 @@ const unsubscribeMessages = onSnapshot(qMessages, async (messagesSnapshot) => {
     ).length;
 
     // ✅ שליפת שם ותמונה מהשרת
-    const { name, image } = await fetchUserDetailsById(otherUserId);
+    const details = await fetchUserDetailsById(otherUserId);
+    // somebody I was not matched with: the server does not show their profile, so use what the chat keeps
+    const name = details.name || chatData.participantsMeta?.[otherUserId]?.name || 'Unknown';
+    const image = details.image;
 
     foundUsers.set(otherUserId, {
       _id: otherUserId,

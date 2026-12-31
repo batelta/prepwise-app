@@ -8,6 +8,8 @@ namespace prepWise.BL
         private static readonly HttpClient http = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
         private static readonly IConfigurationRoot config = new ConfigurationBuilder().AddJsonFile("appsettings.json").AddJsonFile("appsettings.Local.json", optional: true).AddEnvironmentVariables().Build();
 
+        public static IConfiguration Config => config;
+
         public static string GenerateContentUrl =>
             $"https://generativelanguage.googleapis.com/v1beta/models/{config["Gemini:Model"]}:generateContent?key={config["Gemini:ApiKey"]}";
 

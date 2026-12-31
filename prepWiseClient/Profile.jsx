@@ -1,5 +1,5 @@
 import { layoutOS } from "./layoutOS";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
   View,
   Text,
@@ -15,7 +15,7 @@ import {
 } from "react-native";
 import AntDesign from "@expo/vector-icons/AntDesign";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import NavBar from "./NavBar";
 import NavBarMentor from "./Mentor/NavBarMentor";
 import EditFilesModal from "./FilesComps/EditFilesModal";
@@ -43,6 +43,7 @@ const Profile = () => {
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [profileImage, setProfileImage] = useState("");
+  const [targetTitles, setTargetTitles] = useState([]); // approved in the career chat
 
   const [fontsLoaded] = useFonts({
     Inter_400Regular,
@@ -56,6 +57,15 @@ const Profile = () => {
     const [expanded, setExpanded] = useState(false);
 
   const navigation = useNavigation();
+
+  useFocusEffect(
+    useCallback(() => {
+      fetch(`${apiUrlStart}/api/Onboarding/status`)
+        .then((response) => (response.ok ? response.json() : { titles: [] }))
+        .then(({ titles }) => setTargetTitles(titles))
+        .catch((error) => console.log("Target titles:", error.message));
+    }, [])
+  );
 
   // משתנה לשמירת פרטי המשתמש
   const [user, setUser] = useState({
@@ -157,6 +167,15 @@ if (!response.ok) {
               {firstName} {lastName}
             </Text>
             <Text style={styles.email}>{email}</Text>
+            {targetTitles.length > 0 && (
+              <View style={styles.titles}>
+                {targetTitles.map(({ title, isPrimary }) => (
+                  <Text key={title} style={[styles.targetTitle, isPrimary && styles.primaryTitle]}>
+                    {isPrimary ? `★ ${title}` : title}
+                  </Text>
+                ))}
+              </View>
+            )}
           </View>
           <View style={styles.boxContainer}>
             {/* תיבה ראשונה - עליונה */}
@@ -174,6 +193,16 @@ if (!response.ok) {
                   information
                 </Text>
               </TouchableOpacity>
+
+              {/**THE CAREER CHAT */}
+              {!IsMentor && (
+                <TouchableOpacity style={styles.option} onPress={() => navigation.navigate("CareerChat")}>
+                  <Text style={styles.optionText}>
+                    <MaterialCommunityIcons name="robot-outline" size={20} color="black" />{" "}
+                    {targetTitles.length > 0 ? "Update my job titles" : "Find my job titles"}
+                  </Text>
+                </TouchableOpacity>
+              )}
 
               {/**NAVIGATION TO EDIT files list PAGE */}
               <TouchableOpacity
@@ -395,6 +424,26 @@ name: {
     marginLeft: layoutOS === "web" ? 70 : 45,
     color: "#003D5B",
   },
+  titles: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+    alignSelf: "flex-start",
+    marginLeft: layoutOS === "web" ? 67 : 45,
+    marginRight: 20,
+    marginTop: -8,
+    marginBottom: 20,
+  },
+  targetTitle: {
+    fontSize: 13,
+    color: "#003D5B",
+    borderWidth: 1,
+    borderColor: "#BFB4FF",
+    borderRadius: 14,
+    paddingVertical: 5,
+    paddingHorizontal: 12,
+  },
+  primaryTitle: { backgroundColor: "#ECE8FF" },
   email: {
     fontSize: 14,
     color: "gray",

@@ -7,12 +7,18 @@
   </PropertyGroup>
 
   <ItemGroup>
+	  <PackageReference Include="Anthropic" Version="13.25.0" />
 	  <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="6.0.36" />
 	  <PackageReference Include="Microsoft.Data.SqlClient" Version="4.0.6" />
 	  <PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
 	  <PackageReference Include="System.Security.Permissions" Version="6.0.0" />
 
   </ItemGroup>
+<ItemGroup>
+		<!-- the lists of the app, used by the career chat -->
+		<EmbeddedResource Include="..\prepWiseClient\CareerFields.json" LogicalName="CareerFields.json" />
+		<EmbeddedResource Include="..\prepWiseClient\Roles.json" LogicalName="Roles.json" />
+	</ItemGroup>
 <ItemGroup>
 		<Folder Include="uploadedFiles\Analytics\Graphs\" />
 		<Folder Include="uploadedFiles\userFiles\" />

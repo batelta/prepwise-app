@@ -1,22 +1,15 @@
 import { layoutOS } from "./layoutOS";
 import React, { useState } from 'react';
-import { View,Dimensions ,KeyboardAvoidingView, Text, TextInput, TouchableOpacity, Image, StyleSheet,Platform,ScrollView} from 'react-native';
+import { View,Dimensions ,KeyboardAvoidingView, Text, TextInput, TouchableOpacity, StyleSheet,Platform,ScrollView} from 'react-native';
 import { useFonts } from 'expo-font';
 import { Inter_400Regular,
   Inter_300Light, Inter_700Bold,Inter_100Thin,
   Inter_200ExtraLight } from '@expo-google-fonts/inter';
   import CustomPopup from "./CustomPopup"; 
-  import Ionicons from '@expo/vector-icons/Ionicons';
-  import * as ImagePicker from 'expo-image-picker';
   import Icon from 'react-native-vector-icons/MaterialCommunityIcons'; 
-  import ModalRN  from 'react-native-modal';
   import LanguageSelector from './LanguageSelector';
-  import CareerFieldSelector from './CareerFieldSelector';
-  import RolesSelector from './RolesSelector';
-import { Button, Checkbox } from 'react-native-paper';
  import { useContext } from 'react';
  import { UserContext } from './UserContext'; // adjust the path
- import * as DocumentPicker from "expo-document-picker";
 import {apiUrlStart} from './api';
 import { signIn } from './session';
 
@@ -95,123 +88,6 @@ const SignUpJobSeeker = ({navigation}) => {
    //this is sent as a prop to language selector component
    const [selectedLanguages, setSelectedLanguages] = useState([]);
    
-     const [FacebookLink, setFacebookLink] = useState("");
-     const [FacebookLinkError, setFacebookLinkError] = useState(""); 
-     const handleFacebookLinkChange = (text) => {
-       setFacebookLink(text);
-       if (!text.trim()) {
-         setFacebookLinkError(""); 
-       } else if (!/^(https?:\/\/)?(www\.)?facebook\.com\/[a-zA-Z0-9(\.\?)?(\#)?&%=+_\-\/]+$/i.test(text.trim())) {
-         setFacebookLinkError("Enter a valid Facebook URL.");
-       } else {
-         setFacebookLinkError(""); 
-       }
-     };
-   
-     const [LinkedInLink, setLinkedInLink] = useState("");
-     const [LinkedInLinkError, setLinkedInLinkError] = useState(""); 
-   
-     const handleLinkedInLinkChange = (text) => {
-       setLinkedInLink(text);
-       if (!text.trim()) {
-         setLinkedInLinkError(""); 
-       } else if (!/^(https?:\/\/)?(www\.)?linkedin\.com\/in\/[a-zA-Z0-9\-_]+$/i.test(text.trim())) {
-         setLinkedInLinkError("Enter a valid LinkedIn URL.");
-       } else {
-         setLinkedInLinkError(""); 
-       }
-     };
-   //adding this , to prevent the selectors from being empty (language,careerfield ,roles)
-     const [formErrors, setFormErrors] = useState({});
-
-
-    //this is sent as a prop to field selector component
-    const [selectedField, setSelectedField] = useState([]);
-
-      //this is sent as a prop to role selector component
-      const [selectedRoles, setSelectedRoles] = useState([]);
-
-     const [statusModalVisible, setStatusModalVisible] = useState(false);
-     const [selectedStatus, setSelectedStatus] = useState("");
-     const statuses = [
-       "I'm just getting started! (0 years)",
-       "I have some experience, but I'm still learning! (1-2 years)",
-       "I'm building my career and expanding my skills. (2-4 years)",
-       "I am an experienced professional in my field. (5-7 years)",
-       "I have extensive experience and lead projects. (8+ years)",
-       "I'm a seasoned expert in my area. (10+ years)"
-     ];
-   
-     const [image, setImage] = React.useState(null);
-     const [base64Image, setBase64Image] = React.useState("string");
-   
-     const pickImage = async () => {  
-       let result = await ImagePicker.launchImageLibraryAsync({
-         mediaTypes: ImagePicker.MediaTypeOptions.Images,
-         allowsEditing: true,
-         aspect: [4, 3],
-         quality: 1,
-         base64: true, 
-   
-       });
-   
-       if (!result.canceled) {
-         console.log(result);
-         setImage(result.assets[0].uri);
-         setBase64Image(`data:image/jpeg;base64,${result.assets[0].base64}`); // Convert to base64 format
-       }
-     };
-   
-   
-     const toggleStatus = (status) => {
-      setSelectedStatus(status); // תשמור סטטוס אחד בלבד
-    };
-   
-    const [resumeFile, setResumeFile] = useState(null);
-
-    const pickResumeFile = async () => {
-      if (Platform.OS === "web") {
-        const input = document.createElement("input");
-        input.type = "file";
-        input.accept = ".pdf,.doc,.docx";
-        input.onchange = (event) => {
-          const file = event.target.files[0];
-          if (file) {
-            console.log("✅ File selected:", file);
-            setResumeFile({
-              uri: URL.createObjectURL(file),
-              name: file.name,
-              type: file.type,
-              file,
-            });
-          } else {
-            console.log("❌ No file selected");
-          }
-        };
-        input.click();
-      } else {
-        const picked = await DocumentPicker.getDocumentAsync({
-          type: [
-            "application/pdf",
-            "application/msword",
-            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-          ],
-          copyToCacheDirectory: true,
-        });
-  
-        const result = picked.canceled ? null : picked.assets?.[0];
-        if (result) {
-          console.log("✅ Picked file:", result);
-          setResumeFile(result);
-        } else {
-          console.log("❌ No file selected or cancelled");
-        }
-      }
-    };
-
-
-
-
     const [FielderrorPopupVisible, setFieldErrorPopupVisible] = useState(false);
     const [fieldErrorMessage, setFieldErrorMessage] = useState('');
     const [fieldErrorIcon, setFieldErrorIcon] = useState('alert-circle-outline');
@@ -224,10 +100,8 @@ const SignUpJobSeeker = ({navigation}) => {
     };
  
     
-     const addNewUser=async (FirstNametext,LastNametext,Emailtext,Passwordtext,selectedField,
-      selectedRoles,selectedStatus,selectedLanguages,
-       FacebookLink,LinkedInLink,    MentoringType = "",Company = "",isHr=false
-      )=>{
+     // the career field, the roles and the experience are filled later, by the career chat
+     const addNewUser=async (FirstNametext,LastNametext,Emailtext,Passwordtext,selectedLanguages)=>{
        const nameRegex = /^[A-Za-z]{1,15}$/;
   const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
   const passwordRegex = /^[A-Za-z0-9]{5,10}$/; // 5-10 characters, letters and numbers only
@@ -287,26 +161,6 @@ const SignUpJobSeeker = ({navigation}) => {
     setFieldErrorPopupVisible(true);
     return false;
   }
-        if (!selectedStatus) {
-          setFieldErrorMessage("Please select your years of experience.");
-          setFieldErrorIcon("account-check-outline");
-          setFieldErrorPopupVisible(true);
-          return;
-        }
-        if (!selectedField?.name) {
-          setFieldErrorMessage("Please select your career field.");
-          setFieldErrorIcon("briefcase-outline"); // or anything fitting
-          setFieldErrorPopupVisible(true);
-           return;
-        }
-        
-        if (!selectedRoles || selectedRoles.length === 0) {
-          setFieldErrorMessage("Please select at least one role.");
-          setFieldErrorIcon("account-outline");
-          setFieldErrorPopupVisible(true);
-          return;
-        }
-        
         if (!selectedLanguages || selectedLanguages.length === 0) {
           setFieldErrorMessage("Please select at least one language.");
           setFieldErrorIcon("translate");
@@ -316,11 +170,6 @@ const SignUpJobSeeker = ({navigation}) => {
         
          try{
            console.log("Sending request to API...");
-           console.log('field:', [selectedField.name])
-           console.log('roles:',selectedRoles)
-           console.log('language:',selectedLanguages)
-
-
        const isMentor=false;
        const API_URL = `${apiUrlStart}/api/Users` 
 console.log('url:',API_URL)
@@ -332,35 +181,13 @@ formData.append("FirstName", FirstNametext.trim());
 formData.append("LastName", LastNametext.trim());
 formData.append("Email", Emailtext.trim());
 formData.append("Password", Passwordtext.trim());
-formData.append("CareerField", [selectedField.name]);
-formData.append("Roles", selectedRoles);
-formData.append("Experience", selectedStatus);
 formData.append("Company",  ["string"] );
-formData.append("Picture", base64Image);
+formData.append("Picture", "string"); // no picture
 formData.append("Language",selectedLanguages);
-formData.append("FacebookLink", FacebookLink);
-formData.append("LinkedInLink", LinkedInLink);
 formData.append("IsMentor", isMentor);
 formData.append("IsHr", isMentor);
 formData.append("MentoringType", "");
 formData.append("Gender", "Male");
-
-// הוספת הקובץ אם נבחר
-if (!isMentor && resumeFile) {
-  if (Platform.OS === "web") {
-    // Web file (אמיתי מתוך DOM)
-    formData.append("File", resumeFile.file); // זה האובייקט האמיתי של File מה-DOM
-  } else {
-    // Mobile file
-    formData.append("File", {
-      uri: resumeFile.uri,
-      name: resumeFile.name,
-      type: resumeFile.mimeType || "application/pdf",
-    });
-  }
-
-  formData.append("FileType", "Resume"); // אם יש צורך
-}
 
 const response = await fetch(API_URL, {
   method: "POST",
@@ -431,7 +258,8 @@ const loginAsUser = async (email, password) => {
                     <CustomPopup visible={successPopupVisible}
                   onDismiss={() => {
                     setSuccessPopupVisible(false);
-                    navigation.navigate("HomePage"); // Navigate after closing popup
+                    // after closing the popup: the career chat, with the home page behind it
+                    navigation.reset({ index: 1, routes: [{ name: "HomePage" }, { name: "CareerChat" }] });
                   }}
                     icon="check-circle" message="User Signed Up successfully!"
                      />
@@ -457,24 +285,7 @@ const loginAsUser = async (email, password) => {
                   )}
       <View style={appliedStyles.loginBox}>
       
-                     {image ? (
-  <View style={appliedStyles.imageAndIconContainer}>
-    <Image source={{ uri: image }} style={appliedStyles.profileImage} />
-    <TouchableOpacity onPress={pickImage} style={appliedStyles.cameraButtonAfter}>
-      <Ionicons name="camera-outline" size={24} color="white" />
-    </TouchableOpacity>
-  </View>
-) : (
-  <View style={appliedStyles.imageAndIconContainer}>
-        <View style={appliedStyles.avatarContainer}>
-    <Image source={require('./assets/defaultProfileImage.jpg')}style={appliedStyles.profileImage}></Image> 
-   </View>
-    <TouchableOpacity onPress={pickImage} style={appliedStyles.cameraButtonAfter}>
-      <Ionicons name="camera-outline" size={24} color="white" />
-    </TouchableOpacity>
-  </View>
-)}
-
+<Text style={appliedStyles.intro}>Just the basics. Next, a short chat will help you find the job titles that fit you.</Text>
 
 <View style={appliedStyles.rowPair}>
   <View style={appliedStyles.inputBlock}>
@@ -542,86 +353,6 @@ const loginAsUser = async (email, password) => {
 
     </View>
    
-<View style={appliedStyles.rowPair}>
-
-  {/* Fields Modal */}
-  <View style={appliedStyles.inputBlock}>
-<Text style={appliedStyles.inputTitle}>Career Field</Text>
-<CareerFieldSelector
-                selectedField={selectedField} 
-                setSelectedField={setSelectedField}
-              />
-                {console.log('selectedfieldid:',selectedField.id)}
-                {selectedField?.id&&(<Text style={appliedStyles.inputTitle}>Roles</Text>)}
-{selectedField?.id  && (
- 
-  <RolesSelector   careerFieldId={selectedField.id}
-  selectedRoles={selectedRoles}
-  setSelectedRoles={setSelectedRoles} />
-
-)}
-</View>
-  {/* Status Modal */}
-  <View style={appliedStyles.inputBlock}>
-<Text style={appliedStyles.inputTitle}>Years Of Experience</Text>
-  <Button 
-    mode="outlined" 
-    onPress={() => setStatusModalVisible(true)} 
-    style={appliedStyles.modalsInput} 
-    contentStyle={appliedStyles.modalText} 
-    labelStyle={appliedStyles.modalLabelText}
-  >
-  {selectedStatus ? selectedStatus : 'Select Your Professional Status'}
-  </Button>
-  </View>
-
-  <ModalRN 
-    isVisible={statusModalVisible} 
-    onBackdropPress={() => setStatusModalVisible(false)} 
-    onBackButtonPress={() => setStatusModalVisible(false)}
-    style={{ justifyContent: 'flex-end', margin: 0 }} 
-
-  >
-    <View style={appliedStyles.modalBox}>
-      {statuses.map((status, index) => (
-        <Checkbox.Item 
-          key={index} 
-          label={status} 
-          status={selectedStatus === status ? 'checked' : 'unchecked'} 
-          onPress={() => toggleStatus(status)} 
-        />
-      ))}
-      <Button onPress={() => setStatusModalVisible(false)}>Done</Button>
-    </View>
-  </ModalRN>
-
-</View>
-
-          
-<View style={appliedStyles.rowPair}>
-<View style={appliedStyles.inputBlock}>
-<Text style={appliedStyles.inputTitle}>Facebook</Text>
-
-<TextInput 
-                    onChangeText={handleFacebookLinkChange}
-                    style={appliedStyles.halfInput} 
-                    autoCapitalize="none" placeholder="Facebook Link (Optional)"
-                    placeholderTextColor="#888"
-                    value={FacebookLink} />
- {FacebookLinkError ? <Text style={{ color: "#003D5B",marginBottom:'1%' }}>{FacebookLinkError}</Text> : null}                 
-      </View>
-      <View style={appliedStyles.inputBlock}>
-<Text style={appliedStyles.inputTitle}>LinkedIn</Text>
-                  <TextInput  
-                    onChangeText={handleLinkedInLinkChange} 
-                    style={appliedStyles.halfInput} 
-                    autoCapitalize="none" placeholder="LinkedIn Link (Optional)"
-                    placeholderTextColor="#888"
-                    value={LinkedInLink} />
- {LinkedInLinkError ? <Text style={{ color: "#003D5B",marginBottom:'1%' }}>{LinkedInLinkError}</Text> : null}
-                    </View>
-  </View>
-
  <View style={appliedStyles.languageContainer}>
  <Text style={appliedStyles.inputTitle}>Language</Text>
     <LanguageSelector
@@ -629,14 +360,6 @@ const loginAsUser = async (email, password) => {
                 setSelectedLanguages={setSelectedLanguages}
               />
 </View>
-<TouchableOpacity
-            style={appliedStyles.loginButton}
-            onPress={pickResumeFile}
-          >
-            <Text style={appliedStyles.loginText}>
-              {resumeFile ? "Resume Selected ✅" : "Upload Resume (PDF/Word)"}
-            </Text>
-          </TouchableOpacity>
         <View style={appliedStyles.rowContainer}>
        {/**  <Text style={appliedStyles.forgotText}>Forgot Password?</Text> */}
         </View>
@@ -650,8 +373,7 @@ const loginAsUser = async (email, password) => {
           disabled={sending}
           onPress={async () => {
             setSending(true);
-            await addNewUser(FirstNametext, LastNametext, Emailtext, Passwordtext, selectedField, 
-              selectedRoles,selectedStatus, selectedLanguages, FacebookLink, LinkedInLink);
+            await addNewUser(FirstNametext, LastNametext, Emailtext, Passwordtext, selectedLanguages);
             setSending(false);
           }}
         >
@@ -664,6 +386,7 @@ const loginAsUser = async (email, password) => {
 };
 
 const Webstyles = StyleSheet.create({
+  intro: { fontSize: 14, lineHeight: 20, color: '#003D5B', marginBottom: 20, alignSelf: 'center' },
   scrollViewContent: {
     paddingBottom: 20,  
   },
@@ -713,38 +436,8 @@ const Webstyles = StyleSheet.create({
     justifyContent: "center",alignItems: "center",zIndex: 9999,
   },
 
-  profileImage:{
-    width: 100,
-     height: 100, 
-     borderRadius: 50,
-      marginTop: 20, 
-      borderWidth: 2,
-       borderColor: '#BFB4FF',
-       mode:"contained",
-
-  },
-  cameraButtonAfter: {
-    position: 'absolute',
-    bottom: 0,
-    right: 0,
-    width: 28,
-    height: 28,
-    backgroundColor: '#d6cbff',
-    borderRadius: 14,
-    justifyContent: 'center',
-    alignItems: 'center',
-    zIndex: 2,
-  },
 
   
-  imageAndIconContainer: {
-    flexDirection: 'row',
-    position:'relative',
-    alignSelf: 'center',
-    marginLeft: 10,
-    marginBottom: 20,
-    marginTop:10,
-  },
 
  
   languageContainer:{
@@ -759,18 +452,6 @@ const Webstyles = StyleSheet.create({
     flex: 1,
 
 },
-modalLabelText:{
-  color: "#888", 
-  fontSize:13,
-   fontFamily:'Inter_200ExtraLight', 
-   marginLeft:1,
-
-  },
-  modalText:{
-    justifyContent: 'left', 
-    paddingLeft:10,
-    borderRadius: 10
-  },
 inputBlock: {
   width: '50%', 
 },
@@ -798,16 +479,6 @@ alignSelf:'center',
 marginBottom:10,
 width:'90%'
 },
-modalsInput:{
-  width: 300,
-  borderWidth: 1,
-  borderColor: '#ccc',
-  borderRadius: 5,
-  fontFamily:'Inter_200ExtraLight',
-  fontSize:13,
-  height:35
-
-},
   passwordContainer: {
     width: '99%',
   },
@@ -818,32 +489,10 @@ modalsInput:{
     transform: [{ translateY: -12 }],
     zIndex: 1
   },
-  modalBox: {
-    backgroundColor: 'white',
-    padding: 20,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    maxHeight: '70%',
-    width: '50%',
-    alignSelf: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 4,
-    elevation: 5,
-  },
-  avatarContainer: {
-    backgroundColor: '#fff',
-    width: 100, 
-    height: 100, 
-    borderRadius: 50, 
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginTop:10,
-  },
   
 });
 const styles = StyleSheet.create({
+  intro: { fontSize: 14, lineHeight: 20, color: '#003D5B', marginBottom: 20, alignSelf: 'center' },
 
   scrollViewContent: {
     flexGrow: 1,
@@ -884,40 +533,8 @@ const styles = StyleSheet.create({
   {position: "absolute",top: 0,left: 0,right: 0,bottom: 0,backgroundColor: "rgba(0, 0, 0, 0.5)",
     justifyContent: "center",alignItems: "center",zIndex: 9999,
   },
-  profileImage: {
-    width: 90,
-    height: 90,
-    borderRadius: 45,
-    borderWidth: 2,
-    borderColor: '#BFB4FF',
-  },
-  modalLabelText:{
-    color: "#888", fontSize:13,
-     fontFamily:'Inter_200ExtraLight',
-      marginLeft:1,
-  },
-  cameraButtonAfter: {
-    position: 'absolute',
-    bottom: 0,
-    right: 0,
-    width: 28,
-    height: 28,
-    backgroundColor: '#d6cbff',
-    borderRadius: 14,
-    justifyContent: 'center',
-    alignItems: 'center',
-    zIndex: 2,
-  },
 
   
-  imageAndIconContainer: {
-    flexDirection: 'row',
-    position:'relative',
-    alignSelf: 'center',
-    marginLeft: 10,
-    marginBottom: 20,
-    marginTop:10,
-  },
 
   languageContainer: {
     paddingLeft: 0,
@@ -950,15 +567,6 @@ const styles = StyleSheet.create({
       fontSize:13,
       marginBottom: 8, 
     },
-    modalsInput:{
-      borderWidth: 1,
-      borderColor: '#ccc',
-      borderRadius: 5,
-      fontFamily:'Inter_200ExtraLight',
-      fontSize:13,
-      height:40,
-     marginBottom: 7, 
-    },
   rowPair: {
     flexDirection: 'column',
     justifyContent: 'space-evenly',
@@ -975,34 +583,6 @@ const styles = StyleSheet.create({
     top: '60%',
     transform: [{ translateY: -12 }],
     zIndex: 1,
-  },
-  modalBox: {
-    backgroundColor: 'white',
-    padding: 20,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    maxHeight: '70%',
-    width: width * 0.9,
-    alignSelf: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 4,
-    elevation: 5,
-  },
-  modalText:{
-    justifyContent: 'left', 
-    paddingLeft:10,
-    borderRadius: 10
-  },
-  avatarContainer: {
-    backgroundColor: '#ccc',
-    width: 100, 
-    height: 100, 
-    borderRadius: 50, 
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginTop:10
   },
   });
 export default SignUpJobSeeker;

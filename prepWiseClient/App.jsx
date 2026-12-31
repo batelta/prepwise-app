@@ -8,6 +8,7 @@ import SignIn from './SignIn';
 import SignUp from './SignUp';
 import HomePage from './HomePage';
 import GeminiChat from './GeminiChat';
+import CareerChat from './CareerChat';
 import LandingPage from './LandingPage';
 import AddApplication from './Application/AddApplication';
 import SignUpJobSeeker from './SignUpJobSeeker';
@@ -72,6 +73,7 @@ export default function App() {
       <Stack.Screen name="SignIn" component={SignIn}/>
       <Stack.Screen name="SignUp" component={SignUp}/>
       <Stack.Screen name="GeminiChat" component={GeminiChat}/>
+      <Stack.Screen name="CareerChat" component={CareerChat} options={{ title: "Career Chat" }}/>
       <Stack.Screen name="LandingPage" component={LandingPage} options={{ headerShown: false, title: "PrepWise" }}/>
       <Stack.Screen name="AddApplication" component={AddApplication}/>
       <Stack.Screen name="SignUpJobSeeker" component={SignUpJobSeeker}/>

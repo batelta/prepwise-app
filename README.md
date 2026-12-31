@@ -4,13 +4,14 @@ A mobile app that helps job seekers prepare for interviews: it matches them with
 
 Final project, built by Batel Tesema, Shahar Hekter and Or Elbaz.
 
-| Mentor home | Add a job application | Chat | Meetup date and time |
-|---|---|---|---|
-| <img src="docs/screenshots/mentor-home.png" width="200" alt="Mentor home page"> | <img src="docs/screenshots/add-application.png" width="200" alt="Adding a job application"> | <img src="docs/screenshots/chat.png" width="200" alt="Chat with a mentor"> | <img src="docs/screenshots/meetup-time.png" width="200" alt="Choosing a meetup date and time"> |
+| Career chat | Mentor home | Add a job application | Chat | Meetup date and time |
+|---|---|---|---|---|
+| <img src="docs/screenshots/career-chat.png" width="200" alt="Career chat with suggested job titles"> | <img src="docs/screenshots/mentor-home.png" width="200" alt="Mentor home page"> | <img src="docs/screenshots/add-application.png" width="200" alt="Adding a job application"> | <img src="docs/screenshots/chat.png" width="200" alt="Chat with a mentor"> | <img src="docs/screenshots/meetup-time.png" width="200" alt="Choosing a meetup date and time"> |
 
 ## What it does
 
 **Job seekers**
+- Talk to a career advisor that suggests job titles (see below)
 - Request a mentor match by career field, language, preferred companies and working style
 - Track job applications, and fill one in automatically from the link to a job post
 - Plan sessions with a mentor, with tasks, files and a shared calendar
@@ -33,8 +34,28 @@ Final project, built by Batel Tesema, Shahar Hekter and Or Elbaz.
 | Database | SQL Server, stored procedures |
 | Sign-in | Signed tokens (JWT), hashed passwords |
 | Chat and notifications | Firebase Firestore |
-| AI | Google Gemini |
+| AI | Google Gemini, or Claude through a server setting |
 | Matching analysis | Python, pandas, scikit-learn |
+
+## Career chat
+
+An addition to the final project: instead of a long sign-up form, a new job seeker has a short chat in Hebrew or English. The advisor asks about their background, suggests up to three job titles, and only what the user approves is saved.
+
+```mermaid
+flowchart LR
+  A[Short sign-up] --> B[Chat asks one question at a time]
+  B --> C[Suggested titles]
+  C -->|none fit| B
+  C -->|approve, edit or reject| D[Profile: titles, field, roles, experience]
+  D --> E[Mentor matching]
+```
+
+- **The model answers in a fixed JSON schema**, and the server checks every answer before it is shown. An answer that is not valid is asked for once more.
+- **Titles are free text, matching is not.** Each title is mapped to a role in the app's own list, so the existing mentor matching works without changes.
+- **The provider can be replaced.** Gemini and Claude are behind one interface, `ICareerAi`, and `Ai:Provider` in `appsettings.json` chooses between them.
+- **The chat can be stopped and continued.** It is saved on the server, and only its owner can open it.
+
+The code is in `prepWiseServer/BL/Onboarding.cs`, `prepWiseServer/BL/CareerAi.cs` and `prepWiseClient/CareerChat.jsx`. It was developed with the help of Claude Code. Planned next: reading a CV inside the chat, and personal improvement steps.
 
 ## Project structure
 
@@ -62,6 +83,10 @@ You need Windows, SQL Server, the .NET 6 SDK, Node.js and Android Studio with a 
    - publish `firestore.rules` in Firestore Database → Rules.
 4. **App packages:** run `npm install` in `prepWiseClient`.
 5. **Start:** open `Start PrepWise.bat`. It starts the server, the virtual phone and the app. The first time, get Expo Go by running `npx expo start --android` in `prepWiseClient` once.
+
+To use Claude in the career chat, set `Ai:Provider` to `Claude` and add `"Claude": { "ApiKey": "your key" }` to the same `appsettings.Local.json`.
+
+A database that was created before the career chat needs `05_upgrade_onboarding.sql` once, and then `02_procedures.sql` again.
 
 A database that was created before sign-in used tokens needs `04_upgrade_security.sql` once. The server hashes any text passwords when it starts, and creates its signing key in `prepWiseServer/auth.key`, which is not in git.
 

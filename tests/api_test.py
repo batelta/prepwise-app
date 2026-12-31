@@ -146,6 +146,27 @@ try:
     by(J); s,r=call('GET','/api/Users/FirebaseToken'); fb=json.loads(base64.urlsafe_b64decode(r['token'].split('.')[1]+'==')) if s==200 else {}
     chk('firebase token is of the signed-in user',s==404 or (fb['uid']==str(J) and fb['claims']==dict(userId=J,mail=je.lower())),(s,fb.get('uid')))
     by(J); s,r=call('POST','/api/Gemini/chat',dict(text='Say hello')); chk('gemini chat',s==200 and r['text'],(s,r))
+    # career chat
+    s,r=call('GET','/api/Onboarding/status'); chk('career chat not done yet',s==200 and not r['completed'] and not r['inProgress'] and r['titles']==[],(s,r))
+    s,r=call('POST','/api/Onboarding/start'); C=r['sessionId']; chk('career chat opens in Hebrew for a Hebrew speaker',s==200 and len(r['messages'])==1 and 'היי Test' in r['messages'][0]['text'],(s,r))
+    say=lambda t:call('POST',f'/api/Onboarding/{C}/message',dict(text=t))
+    s,r=say('I finished a computer science degree and I have worked for 3 years as a data analyst with SQL and Python'); chk('career chat answers in the language of the user',s==200 and r['reply'] and not re.search('[א-ת]',r['reply']),(s,r))
+    n=1
+    while s==200 and not r['suggestedTitles'] and n<6: n+=1; s,r=say('I enjoy finding patterns in data and explaining them. I want a similar job. Please suggest titles now')
+    T=r.get('suggestedTitles') or []; chk('career chat suggests titles',0<len(T)<=3 and all(x['title'] and x['reason'] for x in T),(s,r))
+    s,r=call('POST','/api/Onboarding/start'); chk('career chat continues where it stopped',r['sessionId']==C and len(r['messages'])==1+2*n and r['messages'][-1]['suggestedTitles']==T and call('GET','/api/Onboarding/status')[1]['inProgress'],(s,r))
+    s,r=call('POST',f'/api/Onboarding/{C}/title',dict(text='Head nurse')); chk('title from another profession has no role',s==200 and r['role'] is None,(s,r))
+    s,r=call('POST',f'/api/Onboarding/{C}/title',dict(text='מפתחת פרונט')); chk('Hebrew title gets a role',s==200 and (r['role'],r['careerField'])==('Front-End Developer','Software Development'),(s,r))
+    ti=lambda t,r=None,p=False:dict(title=t,role=r,isPrimary=p)
+    good=[ti(T[0]['title'],'Data Analyst',True),ti('My own title','Front-End Developer'),ti('Head nurse')]
+    save=lambda t,e=None:call('POST',f'/api/Onboarding/{C}/confirm',dict(titles=t,experience=e))[0]
+    wrong=[x for x in ([],good+[ti('x')],[ti('x')],[ti('x',p=True),ti('y',p=True)],[ti('x','Astronaut',True)],[ti('x',p=True),ti('X')],[ti(' ',p=True)],[ti('x'*101,p=True)]) if save(x)!=400]; chk('wrong titles are refused',not wrong and save(good,'99')==400,wrong)
+    chk('empty and long messages are refused',[say(t)[0] for t in ('',' ','x'*1501)]==[400]*3)
+    by(X); chk('a stranger cannot use the chat',[call('POST',f'/api/Onboarding/{C}/{q}',b)[0] for q,b in (('message',dict(text='x')),('title',dict(text='x')),('confirm',dict(titles=good)))]==[403]*3)
+    by(M); chk('mentors have no career chat',call('POST','/api/Onboarding/start')[0]==403); by(J)
+    chk('approve titles',save(good,'2-4')==200); s,r=call('GET','/api/Onboarding/status'); chk('approved titles are saved',r['completed'] and [(x['title'],x['source'],x['isPrimary']) for x in r['titles']]==[(T[0]['title'],'bot',True),('Head nurse','manual',False),('My own title','manual',False)],(s,r))
+    s,r=call('GET',f'/api/Users?userId={J}'); chk('the profile is filled from the approved titles',r['careerField']==['Data & AI'] and r['roles']==['Data Analyst'] and '(2-4 years)' in r['experience'] and sorted(r['language'])==['English','Hebrew'],(s,r))
+    chk('a finished chat is closed',save(good)==403 and say('x')[0]==403)
     s,r=call('DELETE',f'/api/Files/delete-user-file?userId={J}&fileId={F}'); chk('delete user file',s==200,(s,r))
 except Exception as e: chk('script finished',False,repr(e)+' line '+str(e.__traceback__.tb_lineno))
 finally:

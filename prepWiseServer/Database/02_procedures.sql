@@ -353,3 +353,50 @@ CREATE OR ALTER PROCEDURE SP_GetMyRegistrations @UserID INT AS
   SELECT v.OfferID, v.Title OfferTitle, v.DateTime OfferDateTime, u.FirstName+' '+u.LastName MentorName, v.MeetingLink, v.CurrentParticipants, v.MaxParticipants, v.IsOnline, v.Location, v.CareerFieldIDs
   FROM MentorOfferRegistrations r JOIN vMentorOffer v ON v.OfferID=r.OfferID JOIN Users u ON u.UserID=v.MentorUserID WHERE r.UserID=@UserID ORDER BY v.DateTime;
 GO
+-- ===== Career chat =====
+CREATE OR ALTER PROCEDURE SP_StartOnboarding @UserID INT, @Opening NVARCHAR(MAX) AS
+BEGIN -- returns the chat that is open, or opens a new one
+  SET NOCOUNT ON; SET XACT_ABORT ON; BEGIN TRAN;
+  DECLARE @id INT = (SELECT MAX(SessionID) FROM OnboardingSessions WITH (UPDLOCK, HOLDLOCK) WHERE UserID=@UserID AND Status='active');
+  IF @id IS NULL BEGIN
+    INSERT OnboardingSessions (UserID) VALUES (@UserID); SET @id=SCOPE_IDENTITY();
+    INSERT OnboardingMessages (SessionID,Role,Text) VALUES (@id,'bot',@Opening); END
+  COMMIT;
+  SELECT @id;
+END
+GO
+CREATE OR ALTER PROCEDURE SP_GetOnboardingMessages @SessionID INT, @UserID INT AS -- only an open chat of this user
+  SELECT m.Role, m.Text, m.SuggestedTitles, s.Experience FROM OnboardingMessages m JOIN OnboardingSessions s ON s.SessionID=m.SessionID
+  WHERE s.SessionID=@SessionID AND s.UserID=@UserID AND s.Status='active' ORDER BY m.MessageID;
+GO
+CREATE OR ALTER PROCEDURE SP_AddOnboardingMessages @SessionID INT, @UserText NVARCHAR(MAX), @BotText NVARCHAR(MAX), @SuggestedTitles NVARCHAR(MAX)=NULL, @Experience NVARCHAR(200)=NULL AS
+BEGIN
+  SET NOCOUNT ON; SET XACT_ABORT ON; BEGIN TRAN;
+  INSERT OnboardingMessages (SessionID,Role,Text) VALUES (@SessionID,'user',@UserText);
+  INSERT OnboardingMessages (SessionID,Role,Text,SuggestedTitles) VALUES (@SessionID,'bot',@BotText,@SuggestedTitles);
+  UPDATE OnboardingSessions SET Experience=ISNULL(@Experience,Experience) WHERE SessionID=@SessionID;
+  COMMIT;
+END
+GO
+CREATE OR ALTER PROCEDURE SP_ConfirmOnboarding @SessionID INT, @UserID INT, @Titles NVARCHAR(MAX), @CareerField NVARCHAR(MAX)=NULL, @Roles NVARCHAR(MAX)=NULL, @Experience NVARCHAR(200)=NULL AS
+BEGIN -- saves the approved titles, and fills the field, the roles and the experience in the profile. Returns 0 when the chat is not open
+  SET NOCOUNT ON; SET XACT_ABORT ON; BEGIN TRAN;
+  UPDATE OnboardingSessions SET Status='completed', CompletedAt=GETDATE() WHERE SessionID=@SessionID AND UserID=@UserID AND Status='active';
+  IF @@ROWCOUNT=0 BEGIN ROLLBACK; SELECT 0; RETURN; END
+  DELETE UserTargetTitles WHERE UserID=@UserID;
+  INSERT UserTargetTitles (UserID,Title,CareerField,Role,Source,IsPrimary)
+    SELECT @UserID, title, careerField, role, source, isPrimary FROM OPENJSON(@Titles)
+    WITH (title NVARCHAR(100), careerField NVARCHAR(150), role NVARCHAR(150), source NVARCHAR(10), isPrimary BIT);
+  UPDATE Users SET OnboardingCompleted=1, Experience=ISNULL(@Experience,Experience) WHERE UserID=@UserID;
+  EXEC SetUserLists @UserID, @CareerField, @Roles, NULL, NULL;
+  COMMIT;
+  SELECT 1;
+END
+GO
+CREATE OR ALTER PROCEDURE SP_GetOnboardingStatus @UserID INT AS
+BEGIN
+  SELECT OnboardingCompleted, CAST(CASE WHEN EXISTS (SELECT 1 FROM OnboardingSessions s JOIN OnboardingMessages m ON m.SessionID=s.SessionID
+    WHERE s.UserID=u.UserID AND s.Status='active' AND m.Role='user') THEN 1 ELSE 0 END AS BIT) InProgress FROM Users u WHERE UserID=@UserID;
+  SELECT Title, CareerField, Role, Source, IsPrimary FROM UserTargetTitles WHERE UserID=@UserID ORDER BY IsPrimary DESC, Title;
+END
+GO

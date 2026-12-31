@@ -48,6 +48,8 @@ const[userID,setUserID]=useState(null);
 
   const [totalTasks, setTotalTasks] = useState(0);
 const [completedTasks, setCompletedTasks] = useState(0);
+  // the career chat: null until it is known, so that the invitation does not flash
+  const [careerChat, setCareerChat] = useState(null);
   // FIX 2: Remove the problematic useMemo and use the boolean state directly
   const hasMatchRequests = hasAnsweredQuery;
 
@@ -133,6 +135,10 @@ useFocusEffect(
         fetchApplications();
         // Also refetch query status when screen is focused
         fetchQuery();
+        fetch(`${apiUrlStart}/api/Onboarding/status`)
+            .then((response) => (response.ok ? response.json() : null))
+            .then(setCareerChat)
+            .catch((error) => console.log("Career chat status:", error.message));
     }, [fetchApplications, fetchQuery])
 );
 
@@ -255,6 +261,21 @@ useFocusEffect(
                     </View>
                     </View>
                 </View>
+                {/* Invitation to the career chat, until the user approves job titles there */}
+                {careerChat && !careerChat.completed && (
+                    <TouchableOpacity style={careerChatStyles.card} onPress={() => navigation.navigate("CareerChat")}>
+                        <FontAwesome6 name="robot" size={24} color="#003D5B" />
+                        <View style={{ flex: 1 }}>
+                            <Text style={careerChatStyles.title}>
+                                {careerChat.inProgress ? "Continue your career chat" : "Find the job titles that fit you"}
+                            </Text>
+                            <Text style={careerChatStyles.text}>
+                                {careerChat.inProgress ? "Pick up where you left off." : "A short chat with your career advisor, in Hebrew or English."}
+                            </Text>
+                        </View>
+                        <MaterialIcons name="chevron-right" size={24} color="#003D5B" />
+                    </TouchableOpacity>
+                )}
                 {/* To-Do List */}
                 <View style={appliedStyles.ToDoAndApplications}>
                 <View style={appliedStyles.section}>
@@ -454,6 +475,12 @@ useFocusEffect(
         </SafeAreaView>
     );
 }
+
+const careerChatStyles = StyleSheet.create({
+    card: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: "#ECE8FF", borderRadius: 12, padding: 16, margin: 15, maxWidth: 600 },
+    title: { fontSize: 16, fontWeight: "600", color: "#003D5B" },
+    text: { fontSize: 13, color: "#003D5B", marginTop: 3 },
+});
 
 const styles = StyleSheet.create({
     container: {

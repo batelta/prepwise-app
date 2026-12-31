@@ -56,7 +56,7 @@ export const UserProvider = ({ children, navigationRef }) => {
 
  // const { NotificationModal } = meetingNotifications(Loggeduser?.email);
 
-  const routeNamesToHideIcon = ['LandingPage', 'SignIn', 'SignUp', 'SignUpJobSeeker', 'SignUpMentor'];
+  const routeNamesToHideIcon = ['LandingPage', 'SignIn', 'SignUp', 'SignUpJobSeeker', 'SignUpMentor', 'CareerChat'];
   const shouldShowBell = Loggeduser?.email && !routeNamesToHideIcon.includes(currentRoute);
 
   return (

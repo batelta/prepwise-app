@@ -68,11 +68,11 @@ export default function App() {
 
     <NavigationContainer ref={navigationRef}>
     <PaperProvider theme={theme}>
-     <Stack.Navigator initialRouteName='SignIn'>
+     <Stack.Navigator initialRouteName='LandingPage'>
       <Stack.Screen name="SignIn" component={SignIn}/>
       <Stack.Screen name="SignUp" component={SignUp}/>
       <Stack.Screen name="GeminiChat" component={GeminiChat}/>
-      <Stack.Screen name="LandingPage" component={LandingPage}/>
+      <Stack.Screen name="LandingPage" component={LandingPage} options={{ headerShown: false, title: "PrepWise" }}/>
       <Stack.Screen name="AddApplication" component={AddApplication}/>
       <Stack.Screen name="SignUpJobSeeker" component={SignUpJobSeeker}/>
       <Stack.Screen name="SignUpMentor" component={SignUpMentor}/>

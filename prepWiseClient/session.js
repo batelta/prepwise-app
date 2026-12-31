@@ -4,7 +4,7 @@ import { apiUrlStart } from "./api";
 
 // Sign-in and the signed token that the server gives. The token is sent with every request to the
 // PrepWise server from here, so the screens keep using fetch and axios as usual.
-// The phone keeps { id, email, token }. The password is never saved.
+// The phone keeps { id, email, token, home }. The password is never saved.
 
 const readUser = async () => {
   try {
@@ -31,8 +31,7 @@ export const setOnSignedOut = (callback) => {
 const handleRefused = async (headers) => {
   const token = (await readUser())?.token;
   if (!token || headers.Authorization !== `Bearer ${token}`) return; // somebody else has already signed in or out
-  await AsyncStorage.removeItem("user");
-  onSignedOut?.();
+  await onSignedOut?.();
 };
 
 const originalFetch = global.fetch;
@@ -53,6 +52,8 @@ axios.interceptors.response.use(undefined, async (error) => {
   throw error;
 });
 
+const homeScreen = ({ isAdmin, isMentor }) => (isAdmin ? "AdminScreen" : isMentor ? "HomePageMentor" : "HomePage");
+
 // Returns { user, profile }, or null when the email or the password is wrong.
 // user is what is saved on the phone, profile is what the server knows (name, picture, isMentor, isAdmin...).
 export const signIn = async (email, password) => {
@@ -63,7 +64,7 @@ export const signIn = async (email, password) => {
       UserId: 0,
       FirstName: "String",
       LastName: "String",
-      Email: email,
+      Email: email.trim(),
       Password: password,
       CareerField: ["String"],
       Roles: ["String"],
@@ -79,7 +80,7 @@ export const signIn = async (email, password) => {
   if (response.status === 401) return null;
   if (!response.ok) throw new Error(`Sign in failed (${response.status})`);
   const { token, ...profile } = await response.json();
-  const user = { id: profile.userID, email: profile.email, token };
+  const user = { id: profile.userID, email: profile.email, token, home: homeScreen(profile) };
   await AsyncStorage.setItem("user", JSON.stringify(user));
   return { user, profile };
 };

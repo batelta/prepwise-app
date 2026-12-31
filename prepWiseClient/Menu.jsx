@@ -2,9 +2,10 @@ import React from "react";
 import { View, Text, StyleSheet, TouchableOpacity, Animated } from "react-native";
 import Modal from "./AppModal";
 import { Ionicons } from "@expo/vector-icons";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import { UserContext } from "./UserContext";
 
 const Menu = ({ isVisible, onClose, navigation ,userType }) => {
+  const { signOut } = React.useContext(UserContext);
       console.log("Menu userType:", userType);
 
   const slideAnim = React.useRef(new Animated.Value(300)).current; // התחלה מחוץ למסך
@@ -40,12 +41,7 @@ const menuItems = [
 
   const handleMenuItemPress = (item) => {
     if (item.action === "logout") {
-          AsyncStorage.removeItem("user"); //מחיקת המשתמש מהלוקל סטורג
-     setTimeout(() => {
-    navigation.navigate("SignIn");
-  }, 50); // short delay to prevent race condition
-      // כאן תוכלי להוסיף לוגיקה של התנתקות
-      console.log("התנתקות");
+      signOut();
     } else if (item.screen) {
       navigation.navigate(item.screen);
     }

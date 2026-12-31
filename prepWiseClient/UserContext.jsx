@@ -28,12 +28,16 @@ export const UserProvider = ({ children, navigationRef }) => {
     }
   };
 
+  // forget the user and open the sign-in screen, with only the opening screen behind it
+  const signOut = async () => {
+    await AsyncStorage.removeItem('user');
+    setLoggedUser(null);
+    if (navigationRef?.isReady()) navigationRef.resetRoot({ index: 1, routes: [{ name: 'LandingPage' }, { name: 'SignIn' }] });
+  };
+
   useEffect(() => {
     loadUser();
-    setOnSignedOut(() => {
-      setLoggedUser(null);
-      if (navigationRef?.isReady()) navigationRef.reset({ index: 0, routes: [{ name: 'SignIn' }] });
-    });
+    setOnSignedOut(signOut);
   }, []);
 
   // ✅ מאזין לשינויים בניווט (כשה־navigation מוכן)
@@ -50,12 +54,12 @@ export const UserProvider = ({ children, navigationRef }) => {
 
  // const { NotificationModal } = meetingNotifications(Loggeduser?.email);
 
-  const routeNamesToHideIcon = ['SignIn', 'SignUp', 'SignUpJobSeeker', 'SignUpMentor'];
+  const routeNamesToHideIcon = ['LandingPage', 'SignIn', 'SignUp', 'SignUpJobSeeker', 'SignUpMentor'];
   const shouldShowBell = Loggeduser?.email && !routeNamesToHideIcon.includes(currentRoute);
 
   return (
     <>
-      <UserContext.Provider value={{ Loggeduser, setLoggedUser, loadUser, loadingUser }}>
+      <UserContext.Provider value={{ Loggeduser, setLoggedUser, loadUser, loadingUser, signOut }}>
         {children}
         {/*<NotificationModal />*/}
         {shouldShowBell && <GlobalNotifications userEmail={Loggeduser.email} />}

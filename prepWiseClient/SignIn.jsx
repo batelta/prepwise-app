@@ -34,6 +34,7 @@ const SignIn = ({ navigation }) => {
   const [isMentor, setIsMentor] = useState(false);
   const [successPopupVisible, setSuccessPopupVisible] = useState(false);
   const [errorPopupVisible, setErrorPopupVisible] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
   ///admin section
   const [isAdmin, setIsAdmin] = useState(false);
@@ -42,7 +43,8 @@ const SignIn = ({ navigation }) => {
     try {
       const signedIn = await signIn(email, password);
       if (!signedIn) {
-        setErrorPopupVisible(true); // wrong email or password
+        setErrorMessage("Wrong email or password.");
+        setErrorPopupVisible(true);
         return;
       }
 
@@ -52,6 +54,7 @@ const SignIn = ({ navigation }) => {
       setSuccessPopupVisible(true); // Success popup
     } catch (error) {
       console.error("Error in loginAsUser:", error);
+      setErrorMessage("Can't reach PrepWise. Check your connection and try again.");
       setErrorPopupVisible(true);
     }
   };
@@ -101,7 +104,7 @@ const SignIn = ({ navigation }) => {
               setErrorPopupVisible(false);
             }}
             icon="alert-circle-outline"
-            message="Failed to Log In!"
+            message={errorMessage}
           />
         </View>
       )}

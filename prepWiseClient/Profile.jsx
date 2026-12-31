@@ -30,7 +30,6 @@ import {
   Inter_200ExtraLight,
 } from "@expo-google-fonts/inter";
 import CustomPopup from "./CustomPopup";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Linking } from 'react-native';
 
 import { useContext } from "react";
@@ -38,7 +37,7 @@ import { UserContext } from "./UserContext"; // adjust the path
 import {apiUrlStart} from './api';
 
 const Profile = () => {
-  const { Loggeduser, setLoggedUser } = useContext(UserContext);
+  const { Loggeduser, signOut } = useContext(UserContext);
   const [IsMentor, setIsMentor] = useState(false);
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -126,7 +125,7 @@ if (!response.ok) {
       if (response.ok) {
         Alert.alert("Success", "Your profile has been deleted.");
 
-        await AsyncStorage.removeItem("user"); //מחיקת המשתמש מהלוקל סטורג
+        await signOut();
       } else {
         Alert.alert("Error", "Failed to delete your profile.");
       }
@@ -140,14 +139,7 @@ if (!response.ok) {
   };
 
   //log out function
-  const handleLogOut = async () => {
-    await AsyncStorage.removeItem("user"); //מחיקת המשתמש מהלוקל סטורג
-  //  setLoggedUser(null);
-     setTimeout(() => {
-    navigation.navigate("SignIn");
-  }, 50); // short delay to prevent race condition
-   // navigation.navigate("SignIn");
-  };
+  const handleLogOut = () => signOut();
 
   return (
     <SafeAreaView style={styles.container}>
@@ -327,8 +319,8 @@ if (!response.ok) {
               icon="alert-circle-outline"
               message="Are you sure?"
               onConfirm={() => {
-                handleConfirmDelete();
-                navigation.navigate("SignIn");
+                setPopupVisible(false);
+                handleConfirmDelete(); // signs out when the account is deleted
               }}
               onCancel={() => setPopupVisible(false)}
             />

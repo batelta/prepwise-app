@@ -56,7 +56,8 @@ namespace prepWise.Controllers
         {
             if ((mentor.Password?.Length ?? 0) < Passwords.MinLength)
                 return BadRequest("The password is too short.");
-            return Ok(mentor.insertNewUser());
+            int userId = mentor.insertNewUser();
+            return userId > 0 ? Ok(userId) : Conflict("User already exists.");
         }
 
         [HttpPost]

@@ -40,7 +40,7 @@ const SignUpJobSeeker = ({navigation}) => {
        if(!text.trim()) {
          setFirstNameError(""); 
         // If input is not valid (only letters, max 15), show error message// .test() checks if the input matches the regex pattern
-       } else if (!/^[A-Za-z]{1,15}$/.test(text)) {
+       } else if (!/^[A-Za-z]{1,15}$/.test(text.trim())) {
          setFirstNameError("Only letters, up to 15 characters.");
        } else {
          setFirstNameError(""); // Clear error if input becomes valid
@@ -55,7 +55,7 @@ const SignUpJobSeeker = ({navigation}) => {
       // If input is empty, clear the error message
      if (!text.trim()) {
        setLastNameError(""); // Clear error if input is empty// .test() checks if the input matches the regex pattern
-     } else if (!/^[A-Za-z]{1,15}$/.test(text)) {
+     } else if (!/^[A-Za-z]{1,15}$/.test(text.trim())) {
        setLastNameError("Only letters, up to 15 characters.");
      } else {
        setLastNameError(""); // Clear error if input becomes valid
@@ -70,7 +70,7 @@ const SignUpJobSeeker = ({navigation}) => {
       // If input is empty, clear the error message
       if (!text.trim()) {
        setEmailError(""); // Clear error if input is empty // .test() checks if the input matches the regex pattern
-     } else if (!/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(text)) {
+     } else if (!/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(text.trim())) {
        setEmailError("Enter a valid email address.");
      } else {
        setEmailError(""); // Clear error if input becomes valid
@@ -85,7 +85,7 @@ const SignUpJobSeeker = ({navigation}) => {
       // If input is empty, clear the error message
       if (!text.trim()) {
        setPasswordError(""); // Clear error if input is empty // .test() checks if the input matches the regex pattern
-     } else if (!/^[A-Za-z0-9]{5,10}$/.test(text)) {
+     } else if (!/^[A-Za-z0-9]{5,10}$/.test(text.trim())) {
        setPasswordError("Password must be 5-10 characters.");
      } else {
        setPasswordError(""); // Clear error if input becomes valid
@@ -101,7 +101,7 @@ const SignUpJobSeeker = ({navigation}) => {
        setFacebookLink(text);
        if (!text.trim()) {
          setFacebookLinkError(""); 
-       } else if (!/^(https?:\/\/)?(www\.)?facebook\.com\/[a-zA-Z0-9(\.\?)?(\#)?&%=+_\-\/]+$/i.test(text)) {
+       } else if (!/^(https?:\/\/)?(www\.)?facebook\.com\/[a-zA-Z0-9(\.\?)?(\#)?&%=+_\-\/]+$/i.test(text.trim())) {
          setFacebookLinkError("Enter a valid Facebook URL.");
        } else {
          setFacebookLinkError(""); 
@@ -115,7 +115,7 @@ const SignUpJobSeeker = ({navigation}) => {
        setLinkedInLink(text);
        if (!text.trim()) {
          setLinkedInLinkError(""); 
-       } else if (!/^(https?:\/\/)?(www\.)?linkedin\.com\/in\/[a-zA-Z0-9\-_]+$/i.test(text)) {
+       } else if (!/^(https?:\/\/)?(www\.)?linkedin\.com\/in\/[a-zA-Z0-9\-_]+$/i.test(text.trim())) {
          setLinkedInLinkError("Enter a valid LinkedIn URL.");
        } else {
          setLinkedInLinkError(""); 
@@ -215,6 +215,13 @@ const SignUpJobSeeker = ({navigation}) => {
     const [FielderrorPopupVisible, setFieldErrorPopupVisible] = useState(false);
     const [fieldErrorMessage, setFieldErrorMessage] = useState('');
     const [fieldErrorIcon, setFieldErrorIcon] = useState('alert-circle-outline');
+
+    const [signUpError, setSignUpError] = useState("");
+    const [sending, setSending] = useState(false);
+    const showSignUpError = (message) => {
+      setSignUpError(message);
+      setErrorPopupVisible(true);
+    };
  
     
      const addNewUser=async (FirstNametext,LastNametext,Emailtext,Passwordtext,selectedField,
@@ -281,7 +288,7 @@ const SignUpJobSeeker = ({navigation}) => {
     return false;
   }
         if (!selectedStatus) {
-          setFieldErrorMessage("Please add your experiece.");
+          setFieldErrorMessage("Please select your years of experience.");
           setFieldErrorIcon("account-check-outline");
           setFieldErrorPopupVisible(true);
           return;
@@ -321,10 +328,10 @@ console.log('url:',API_URL)
 
 const formData = new FormData();
 
-formData.append("FirstName", FirstNametext);
-formData.append("LastName", LastNametext);
-formData.append("Email", Emailtext);
-formData.append("Password", Passwordtext);
+formData.append("FirstName", FirstNametext.trim());
+formData.append("LastName", LastNametext.trim());
+formData.append("Email", Emailtext.trim());
+formData.append("Password", Passwordtext.trim());
 formData.append("CareerField", [selectedField.name]);
 formData.append("Roles", selectedRoles);
 formData.append("Experience", selectedStatus);
@@ -369,13 +376,15 @@ console.log("Response body:", text);
 if (response.ok) {
   const result = await response.json(); // for checking
   console.log("✅ User created:", result);
-  await loginAsUser(Emailtext, Passwordtext);
+  await loginAsUser(Emailtext.trim(), Passwordtext.trim());
 } else {
-  setErrorPopupVisible(true);
-  throw new Error("Failed to register user");
+  showSignUpError(response.status === 409
+    ? "This email already has an account. Log in instead, or use another email."
+    : "Something went wrong and the account was not created. Please try again.");
 }
 } catch (error) {
 console.log("Registration error:", error);
+showSignUpError("Can't reach PrepWise. Check your connection and try again.");
 }
 };
    
@@ -393,7 +402,7 @@ const loginAsUser = async (email, password) => {
       setSuccessPopupVisible(true);
     } catch (error) {
       console.log(error);
-      setErrorPopupVisible(true);
+      showSignUpError("Your account was created, but signing in failed. Please log in.");
     }
   };
   const [fontsLoaded] = useFonts({
@@ -433,7 +442,7 @@ const loginAsUser = async (email, password) => {
                   onDismiss={() => {
                     setErrorPopupVisible(false);
                   }}
-                    icon="alert-circle-outline" message="Failed to sign Up!"
+                    icon="alert-circle-outline" message={signUpError}
                      />
                      </View>   )}
                      {FielderrorPopupVisible && (
@@ -636,9 +645,17 @@ const loginAsUser = async (email, password) => {
       <Text style={appliedStyles.CreateAccounttext}
       onPress={()=> navigation.navigate('SignIn')}>Login Here</Text>
       </View>
-        <TouchableOpacity style={appliedStyles.loginButton}>
-          <Text style={appliedStyles.loginText} onPress={() => {addNewUser(FirstNametext, LastNametext, Emailtext, Passwordtext, selectedField, 
-                      selectedRoles,selectedStatus, selectedLanguages, FacebookLink, LinkedInLink) }}>SIGN UP</Text>
+        <TouchableOpacity
+          style={appliedStyles.loginButton}
+          disabled={sending}
+          onPress={async () => {
+            setSending(true);
+            await addNewUser(FirstNametext, LastNametext, Emailtext, Passwordtext, selectedField, 
+              selectedRoles,selectedStatus, selectedLanguages, FacebookLink, LinkedInLink);
+            setSending(false);
+          }}
+        >
+          <Text style={appliedStyles.loginText}>{sending ? "SIGNING UP..." : "SIGN UP"}</Text>
         </TouchableOpacity>
       </View>
     </View>

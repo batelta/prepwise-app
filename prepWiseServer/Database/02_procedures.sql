@@ -365,9 +365,9 @@ BEGIN -- returns the chat that is open, or opens a new one
   SELECT @id;
 END
 GO
-CREATE OR ALTER PROCEDURE SP_GetOnboardingMessages @SessionID INT, @UserID INT AS -- only an open chat of this user
+CREATE OR ALTER PROCEDURE SP_GetOnboardingMessages @SessionID INT, @UserID INT, @IncludeClosed BIT=0 AS -- only a chat of this user
   SELECT m.Role, m.Text, m.SuggestedTitles, s.Experience FROM OnboardingMessages m JOIN OnboardingSessions s ON s.SessionID=m.SessionID
-  WHERE s.SessionID=@SessionID AND s.UserID=@UserID AND s.Status='active' ORDER BY m.MessageID;
+  WHERE s.SessionID=@SessionID AND s.UserID=@UserID AND (s.Status='active' OR @IncludeClosed=1) ORDER BY m.MessageID;
 GO
 CREATE OR ALTER PROCEDURE SP_AddOnboardingMessages @SessionID INT, @UserText NVARCHAR(MAX), @BotText NVARCHAR(MAX), @SuggestedTitles NVARCHAR(MAX)=NULL, @Experience NVARCHAR(200)=NULL AS
 BEGIN
@@ -392,6 +392,19 @@ BEGIN -- saves the approved titles, and fills the field, the roles and the exper
   COMMIT;
   SELECT 1;
 END
+GO
+CREATE OR ALTER PROCEDURE SP_SaveCvData @UserID INT, @FileName NVARCHAR(200), @ExtractedJson NVARCHAR(MAX), @Skills NVARCHAR(MAX) AS
+BEGIN -- the details that the user approved replace those of the CV before
+  SET NOCOUNT ON; SET XACT_ABORT ON; BEGIN TRAN;
+  DELETE UserCvData WHERE UserID=@UserID;
+  INSERT UserCvData (UserID,FileName,ExtractedJson) VALUES (@UserID,@FileName,@ExtractedJson);
+  DELETE UserSkills WHERE UserID=@UserID AND Source='cv';
+  INSERT UserSkills (UserID,Skill,Source) SELECT @UserID, MIN(value), 'cv' FROM OPENJSON(@Skills) s
+    WHERE NOT EXISTS (SELECT 1 FROM UserSkills u WHERE u.UserID=@UserID AND u.Skill=s.value COLLATE DATABASE_DEFAULT) GROUP BY value COLLATE DATABASE_DEFAULT;
+  COMMIT;
+END
+GO
+CREATE OR ALTER PROCEDURE SP_GetCvData @UserID INT AS SELECT ExtractedJson FROM UserCvData WHERE UserID=@UserID;
 GO
 CREATE OR ALTER PROCEDURE SP_GetOnboardingStatus @UserID INT AS
 BEGIN

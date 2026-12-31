@@ -4,7 +4,8 @@ using Anthropic.Models.Beta.Messages;
 
 namespace prepWise.BL
 {
-    public record AiMessage(bool FromUser, string Text);
+    // Pdf: a file that the model reads together with the text
+    public record AiMessage(bool FromUser, string Text, byte[]? Pdf = null);
 
     // The model behind the career chat. "Ai:Provider" in appsettings.json chooses which one: Gemini or Claude.
     // Both get the same instructions and must answer with JSON that fits the schema.
@@ -23,9 +24,16 @@ namespace prepWise.BL
 
     public class GeminiAi : ICareerAi
     {
-        private static readonly HttpClient http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+        private static readonly HttpClient http = new HttpClient { Timeout = TimeSpan.FromSeconds(45) };
         private readonly IConfiguration config;
         public GeminiAi(IConfiguration config) => this.config = config;
+
+        private static List<object> Parts(AiMessage message)
+        {
+            var parts = new List<object> { new { text = message.Text } };
+            if (message.Pdf != null) parts.Insert(0, new { inlineData = new { mimeType = "application/pdf", data = Convert.ToBase64String(message.Pdf) } });
+            return parts;
+        }
 
         public async Task<string> Ask(string instructions, List<AiMessage> messages, Dictionary<string, JsonElement> schema)
         {
@@ -35,7 +43,7 @@ namespace prepWise.BL
             request.Content = JsonContent.Create(new
             {
                 systemInstruction = new { parts = new[] { new { text = instructions } } },
-                contents = messages.Select(m => new { role = m.FromUser ? "user" : "model", parts = new[] { new { text = m.Text } } }),
+                contents = messages.Select(m => new { role = m.FromUser ? "user" : "model", parts = Parts(m) }),
                 generationConfig = new { responseMimeType = "application/json", responseJsonSchema = schema }
             });
             var response = await http.SendAsync(request);
@@ -53,6 +61,13 @@ namespace prepWise.BL
         private readonly IConfiguration config;
         public ClaudeAi(IConfiguration config) => this.config = config;
 
+        private static List<BetaContentBlockParam> Blocks(AiMessage message)
+        {
+            var blocks = new List<BetaContentBlockParam> { new BetaTextBlockParam { Text = message.Text } };
+            if (message.Pdf != null) blocks.Insert(0, new BetaRequestDocumentBlock { Source = new BetaBase64PdfSource { Data = Convert.ToBase64String(message.Pdf) } });
+            return blocks;
+        }
+
         public async Task<string> Ask(string instructions, List<AiMessage> messages, Dictionary<string, JsonElement> schema)
         {
             var key = config["Claude:ApiKey"]; // when it is empty, the client looks for ANTHROPIC_API_KEY itself
@@ -63,7 +78,7 @@ namespace prepWise.BL
                 MaxTokens = 16000,
                 System = instructions,
                 Messages = messages.Select(m => m.FromUser
-                    ? (BetaMessageParam)new BetaUserMessageParam { Content = m.Text }
+                    ? (BetaMessageParam)new BetaUserMessageParam { Content = Blocks(m) }
                     : new BetaAssistantMessageParam { Content = m.Text }).ToList(),
                 OutputConfig = new BetaOutputConfig { Effort = Effort.Low, Format = new BetaJsonOutputFormat { Schema = schema } },
                 // when the model declines a request, another Claude model answers it

@@ -82,6 +82,9 @@ CREATE TABLE OnboardingMessages (
 CREATE TABLE UserTargetTitles (
   UserID INT NOT NULL REFERENCES Users ON DELETE CASCADE, Title NVARCHAR(100) NOT NULL, CareerField NVARCHAR(150) NULL, Role NVARCHAR(150) NULL, -- CareerField, Role: from the app's lists
   Source NVARCHAR(10) NOT NULL, IsPrimary BIT NOT NULL, ConfirmedAt DATETIME2 NOT NULL DEFAULT GETDATE(), PRIMARY KEY (UserID, Title)); -- Source: bot / manual
+CREATE TABLE UserCvData ( -- what the user approved from their CV. The file itself is not kept
+  UserID INT PRIMARY KEY REFERENCES Users ON DELETE CASCADE, FileName NVARCHAR(200) NOT NULL, ExtractedJson NVARCHAR(MAX) NOT NULL, ParsedAt DATETIME2 NOT NULL DEFAULT GETDATE());
+CREATE TABLE UserSkills (UserID INT NOT NULL REFERENCES Users ON DELETE CASCADE, Skill NVARCHAR(100) NOT NULL, Source NVARCHAR(10) NOT NULL, PRIMARY KEY (UserID, Skill)); -- Source: cv
 GO
 SET NOEXEC OFF;
 GO

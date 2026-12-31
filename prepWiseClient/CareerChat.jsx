@@ -1,9 +1,11 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import * as DocumentPicker from "expo-document-picker";
 import { apiUrlStart } from "./api";
 
 // The career chat: asks about the user and suggests job titles. Only the titles that the user approves are saved in the profile.
+// A CV can be attached: the app shows what was understood from it, and saves it after the user approves. The file itself is not kept.
 
 const isHebrew = (text) => /[\u0590-\u05FF]/.test(text || "");
 // every text is shown in the direction of its own language
@@ -34,6 +36,25 @@ const words = {
     notSaved: "The titles were not saved. Please try again.",
     duplicate: "This title is already on the list.",
     retry: "Try again",
+    attach: "Attach a CV",
+    correct: "What should be corrected?",
+    cvTitle: "From your CV",
+    cvSave: "That's right, save",
+    cvDiscard: "Don't save",
+    cvHint: "Something is wrong? Write it below and it will be corrected.",
+    cvNotSaved: "The details were not saved. Please try again.",
+    education: "Education",
+    work: "Work experience",
+    skills: "Skills",
+    tools: "Tools and technologies",
+    languages: "Languages",
+    projects: "Projects",
+    cvErrors: {
+      size: "The file is too big. Choose a file of up to 5 MB and 10 pages.",
+      type: "Only PDF or Word (docx) files can be read.",
+      unreadable: "The file could not be read. It may be locked or empty. Try another file.",
+      not_cv: "This doesn't look like a CV. Try another file, or just continue the chat.",
+    },
   },
   he: {
     skip: "דילוג",
@@ -56,18 +77,58 @@ const words = {
     notSaved: "הטייטלים לא נשמרו. כדאי לנסות שוב.",
     duplicate: "הטייטל הזה כבר ברשימה.",
     retry: "ניסיון נוסף",
+    attach: "צירוף קורות חיים",
+    correct: "מה צריך לתקן?",
+    cvTitle: "מתוך קורות החיים",
+    cvSave: "נכון, לשמור",
+    cvDiscard: "לא לשמור",
+    cvHint: "משהו לא מדויק? אפשר לכתוב למטה מה לתקן.",
+    cvNotSaved: "הפרטים לא נשמרו. כדאי לנסות שוב.",
+    education: "השכלה",
+    work: "ניסיון תעסוקתי",
+    skills: "כישורים",
+    tools: "כלים וטכנולוגיות",
+    languages: "שפות",
+    projects: "פרויקטים",
+    cvErrors: {
+      size: "הקובץ גדול מדי. אפשר לצרף קובץ של עד 5MB ועד 10 עמודים.",
+      type: "אפשר לצרף רק קובץ PDF או Word ‏(docx).",
+      unreadable: "לא הצלחתי לקרוא את הקובץ. אולי הוא נעול או ריק. כדאי לנסות קובץ אחר.",
+      not_cv: "זה לא נראה כמו קורות חיים. אפשר לנסות קובץ אחר, או פשוט להמשיך בשיחה.",
+    },
   },
 };
 
 const post = async (path, body) => {
+  const isFile = body instanceof FormData;
   const response = await fetch(`${apiUrlStart}/api/Onboarding/${path}`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body || {}),
+    headers: isFile ? {} : { "Content-Type": "application/json" },
+    body: isFile ? body : JSON.stringify(body || {}),
   });
-  if (!response.ok) throw new Error(`Career chat: ${response.status}`);
+  if (!response.ok) {
+    const error = new Error(`Career chat: ${response.status}`);
+    error.code = (await response.json().catch(() => null))?.code;
+    throw error;
+  }
   return response.json();
 };
+
+const cvTypes = ["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"];
+const maxCvBytes = 5 * 1024 * 1024; // the same as in the server
+
+// the details of a CV as lines of text, by section
+const cvSections = (cv) =>
+  [
+    ["education", cv.education.map((x) => [x.degree, x.school, x.years])],
+    ["work", cv.experience.map((x) => [x.role, x.company, x.years])],
+    ["projects", cv.projects.map((x) => [x.name, x.description])],
+    ["skills", cv.skills.length ? [[cv.skills.join(", ")]] : []],
+    ["tools", cv.tools.length ? [[cv.tools.join(", ")]] : []],
+    ["languages", cv.languages.length ? [[cv.languages.join(", ")]] : []],
+  ]
+    .map(([name, lines]) => ({ name, lines: lines.map((parts) => parts.filter(Boolean).join(" · ")) }))
+    .filter(({ lines }) => lines.length > 0);
 
 const experiences = ["0", "1-2", "2-4", "5-7", "8+", "10+"]; // the same groups as in the profile
 
@@ -84,6 +145,7 @@ const CareerChat = ({ navigation }) => {
   const [busy, setBusy] = useState(null); // start / message / title / save
   const [error, setError] = useState("");
   const [savedTitles, setSavedTitles] = useState(null);
+  const [cv, setCv] = useState(null); // { fileName, details, before }: waits for the approval of the user. before = the chat without it
   const scroll = useRef(null);
 
   // the words around the chat follow its language
@@ -128,6 +190,7 @@ const CareerChat = ({ navigation }) => {
   const send = async (text) => {
     text = text.trim();
     if (!text || busy || !sessionId) return;
+    if (cv) return correctCv(text);
     const before = { messages, cards, primaryId };
     setMessages([...messages, { role: "user", text }]);
     setCards([]);
@@ -152,6 +215,77 @@ const CareerChat = ({ navigation }) => {
     } finally {
       setBusy(null);
     }
+  };
+
+  const attachCv = async () => {
+    if (busy || cv) return;
+    const picked = await DocumentPicker.getDocumentAsync({ type: cvTypes, copyToCacheDirectory: true });
+    const file = picked.assets?.[0];
+    if (picked.canceled || !file) return;
+    setError("");
+    if (file.size > maxCvBytes) return setError(t.cvErrors.size);
+    const before = messages;
+    setMessages([...before, { role: "user", text: `📎 ${file.name}` }]);
+    setBusy("message");
+    try {
+      const form = new FormData();
+      if (Platform.OS === "web") form.append("file", file.file, file.name);
+      else form.append("file", { uri: file.uri, name: file.name, type: file.mimeType || cvTypes[0] });
+      const answer = await post(`${sessionId}/cv`, form);
+      setMessages((now) => [...now, { role: "bot", text: answer.reply }]);
+      setEditing(null);
+      setCv({ fileName: file.name, details: answer.cv, before });
+    } catch (e) {
+      console.log(e.message);
+      setMessages(before);
+      setError(t.cvErrors[e.code] || t.failed);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const correctCv = async (text) => {
+    const before = messages;
+    setMessages([...before, { role: "user", text }]);
+    setInput("");
+    setError("");
+    setBusy("message");
+    try {
+      const answer = await post(`${sessionId}/cv/correct`, { cv: cv.details, text });
+      setMessages((now) => [...now, { role: "bot", text: answer.reply }]);
+      setCv((now) => ({ ...now, details: answer.cv }));
+    } catch (e) {
+      console.log(e.message);
+      setMessages(before);
+      setInput(text);
+      setError(t.failed);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const saveCv = async () => {
+    setBusy("save");
+    setError("");
+    try {
+      const { reply } = await post(`${sessionId}/cv/confirm`, { fileName: cv.fileName, cv: cv.details });
+      setMessages((now) => [...now, { role: "bot", text: reply }]);
+      setCv(null);
+      // the next titles are suggested with the CV in mind
+      setCards([]);
+      setPrimaryId(null);
+    } catch (e) {
+      console.log(e.message);
+      setError(t.cvNotSaved);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const discardCv = () => {
+    setMessages(cv.before);
+    setCv(null);
+    setError("");
   };
 
   const setApproved = (id, approved) => {
@@ -274,8 +408,31 @@ const CareerChat = ({ navigation }) => {
           </View>
         ))}
 
-        {cards.map(renderCard)}
-        {cards.some((c) => c.approved) && !editing && (
+        {cv && (
+          <View style={styles.card}>
+            <Text style={[styles.cardTitle, directionOf(lastText)]}>{t.cvTitle}</Text>
+            {cvSections(cv.details).map(({ name, lines }) => (
+              <View key={name}>
+                <Text style={[styles.cvSection, directionOf(t[name])]}>{t[name]}</Text>
+                {lines.map((line, i) => (
+                  <Text key={i} style={[styles.cvLine, directionOf(line)]}>
+                    {keepSigns(line)}
+                  </Text>
+                ))}
+              </View>
+            ))}
+            <Text style={[styles.cardRole, directionOf(t.cvHint), { marginTop: 12 }]}>{t.cvHint}</Text>
+            <TouchableOpacity style={styles.mainButton} onPress={saveCv} disabled={!!busy}>
+              <Text style={styles.mainButtonText}>{t.cvSave}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.quietButton} onPress={discardCv} disabled={!!busy}>
+              <Text style={styles.quietButtonText}>{t.cvDiscard}</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
+        {!cv && cards.map(renderCard)}
+        {!cv && cards.some((c) => c.approved) && !editing && (
           <View style={{ marginTop: 16 }}>
             <Text style={[styles.messageText, directionOf(lastText)]}>{t.experience}</Text>
             <View style={[styles.actions, row, { marginTop: 8 }]}>
@@ -287,7 +444,7 @@ const CareerChat = ({ navigation }) => {
             </View>
           </View>
         )}
-        {cards.length > 0 && !editing && (
+        {!cv && cards.length > 0 && !editing && (
           <TouchableOpacity
             style={cards.some((c) => c.approved) ? styles.mainButton : styles.quietButton}
             onPress={() => (cards.some((c) => c.approved) ? save() : send(t.noneFit))}
@@ -325,9 +482,14 @@ const CareerChat = ({ navigation }) => {
 
       {sessionId && !savedTitles && !editing && (
         <View style={[styles.inputRow, row]}>
+          {!cv && (
+            <TouchableOpacity accessibilityLabel={t.attach} style={[styles.attach, busy && { opacity: 0.4 }]} onPress={attachCv} disabled={!!busy}>
+              <MaterialCommunityIcons name="paperclip" size={24} color="#003D5B" />
+            </TouchableOpacity>
+          )}
           <TextInput
             style={[styles.input, directionOf(input || lastText)]}
-            placeholder={t.placeholder}
+            placeholder={cv ? t.correct : t.placeholder}
             placeholderTextColor="#888"
             value={input}
             onChangeText={setInput}
@@ -383,6 +545,9 @@ const styles = StyleSheet.create({
   mainButtonText: { color: "#003D5B", fontSize: 15, fontWeight: "600" },
   quietButton: { padding: 14, alignItems: "center", marginTop: 6 },
   quietButtonText: { color: "#003D5B", fontSize: 14, textDecorationLine: "underline" },
+  cvSection: { fontSize: 13, fontWeight: "600", color: "#8F7FEA", marginTop: 12 },
+  cvLine: { fontSize: 14, lineHeight: 21, color: "#003D5B", marginTop: 2 },
+  attach: { width: 36, height: 44, alignItems: "center", justifyContent: "center" },
   savedRow: { alignItems: "center", gap: 8, marginTop: 8 },
   error: { color: "#B3261E", fontSize: 14, marginTop: 10 },
   inputRow: { alignItems: "flex-end", gap: 8, padding: 12, borderTopWidth: 1, borderTopColor: "#eee", width: "100%", maxWidth: 700, alignSelf: "center" },

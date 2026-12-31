@@ -162,6 +162,22 @@ try:
     save=lambda t,e=None:call('POST',f'/api/Onboarding/{C}/confirm',dict(titles=t,experience=e))[0]
     wrong=[x for x in ([],good+[ti('x')],[ti('x')],[ti('x',p=True),ti('y',p=True)],[ti('x','Astronaut',True)],[ti('x',p=True),ti('X')],[ti(' ',p=True)],[ti('x'*101,p=True)]) if save(x)!=400]; chk('wrong titles are refused',not wrong and save(good,'99')==400,wrong)
     chk('empty and long messages are refused',[say(t)[0] for t in ('',' ','x'*1501)]==[400]*3)
+    # CV
+    cvs=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','docs','sample-cv')
+    def cv(name,content):
+        raw,ct=form(name,content,'application/octet-stream'); return call('POST',f'/api/Onboarding/{C}/cv',raw=raw,ct=ct,t=120)
+    s,r=cv('cv.pdf',open(os.path.join(cvs,'sample-cv-en.pdf'),'rb').read()); V=r.get('cv') or {}
+    chk('PDF CV is read',s==200 and [(x['company'],x['years']) for x in V['experience']]==[('Orange Grove Retail','2022-2024'),('Blue Line Telecom','2018-2019')] and 'SQL' in V['tools'] and len(V['education'])==1 and r['reply'],(s,r))
+    chk('no personal details are taken from the CV',not re.search('maya|levi|example|050',json.dumps(r).lower()),r)
+    s,r=cv('cv.docx',open(os.path.join(cvs,'sample-cv-he.docx'),'rb').read()); chk('Hebrew Word CV is read',s==200 and r['cv']['experience'][0]['years']=='2023-2024' and 'Selenium' in r['cv']['tools'],(s,r))
+    bad_files=[cv('a',x) for x in (b'I am a developer '*30,b'%PDF-1.4 nothing here',b'%PDF-'+b'0'*(5*1024*1024+1))]; chk('wrong files are refused',[(s,r.get('code')) for s,r in bad_files]==[(400,'type'),(400,'unreadable'),(400,'size')],bad_files)
+    s,r=call('POST',f'/api/Onboarding/{C}/cv/correct',dict(cv=V,text='I left Orange Grove Retail in 2025, not 2024')); chk('CV details are corrected',s==200 and '2025' in r['cv']['experience'][0]['years'] and r['cv']['education']==V['education'] and set(r['cv']['tools'])==set(V['tools']),(s,r)); V=r.get('cv') or V
+    before=len(call('POST','/api/Onboarding/start')[1]['messages'])
+    confirm=lambda v:call('POST',f'/api/Onboarding/{C}/cv/confirm',dict(fileName='my cv.pdf',cv=v))
+    chk('an empty CV is not saved',confirm({})[0]==400 and confirm(None)[0]==400)
+    s,r=confirm(V); chk('approved CV is saved',s==200 and r['reply'] and len(call('POST','/api/Onboarding/start')[1]['messages'])==before+2,(s,r))
+    s,r=say('Which company did I work for last, according to my CV? Answer with its name'); chk('the chat knows the approved CV',s==200 and 'orange' in r['reply'].lower(),(s,r))
+    by(X); chk('a stranger cannot use the CV of the chat',[cv('cv.pdf',b'%PDF-1.4')[0],call('POST',f'/api/Onboarding/{C}/cv/correct',dict(cv=V,text='x'))[0],confirm(V)[0]]==[403]*3); by(J)
     by(X); chk('a stranger cannot use the chat',[call('POST',f'/api/Onboarding/{C}/{q}',b)[0] for q,b in (('message',dict(text='x')),('title',dict(text='x')),('confirm',dict(titles=good)))]==[403]*3)
     by(M); chk('mentors have no career chat',call('POST','/api/Onboarding/start')[0]==403); by(J)
     chk('approve titles',save(good,'2-4')==200); s,r=call('GET','/api/Onboarding/status'); chk('approved titles are saved',r['completed'] and [(x['title'],x['source'],x['isPrimary']) for x in r['titles']]==[(T[0]['title'],'bot',True),('Head nurse','manual',False),('My own title','manual',False)],(s,r))

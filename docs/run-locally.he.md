@@ -36,7 +36,7 @@
 - **אפליקציה:** לסגור את הטלפון הווירטואלי, להריץ `node scripts/build-app.js`, ולפתוח שוב.
 - **אייפון / דפדפן:** בתוך `prepWiseClient` להריץ `npx expo export --platform web --output-dir ../web-app`.
 - **שרת:** לסגור את חלון השרת ולפתוח שוב.
-- **מסד הנתונים:** להריץ לפי הסדר את `01_schema.sql`, ‏`02_procedures.sql`, ‏`03_seed.sql`. במסד נתונים שנוצר לפני צ'אט הייעוץ מריצים פעם אחת את `05_upgrade_onboarding.sql`, ואז שוב את `02_procedures.sql`.
+- **מסד הנתונים:** להריץ לפי הסדר את `01_schema.sql`, ‏`02_procedures.sql`, ‏`03_seed.sql`. במסד נתונים שנוצר לפני צ'אט הייעוץ מריצים פעם אחת את `05_upgrade_onboarding.sql` ואת `06_upgrade_cv.sql`, ואז שוב את `02_procedures.sql`.
 
 ## הגדרות
 
@@ -45,6 +45,7 @@
 - מפתח החתימה של הכניסה לחשבון: `prepWiseServer/auth.key`. נוצר לבד, לא עולה לגיט. אם הוא נמחק, כולם צריכים להתחבר מחדש.
 - מפתח Gemini: `prepWiseServer/appsettings.Local.json` (לא עולה לגיט).
 - צ'אט הייעוץ: `Ai:Provider` ב-`prepWiseServer/appsettings.json` קובע אם עונה Gemini או Claude. מפתח של Claude נכנס ל-`appsettings.Local.json`.
+- קורות חיים להדגמה, של אנשים שלא קיימים: `docs/sample-cv`. במפתח החינמי של Gemini גוגל רשאית להשתמש בתוכן, ולכן לא כדאי להעלות דרכו קורות חיים אמיתיים.
 - הגדרות Firebase ומיילים ליצירת קשר: `prepWiseClient/.env.local` (לא עולה לגיט). אחרי שינוי צריך לארוז מחדש.
 - כניסה ל-Firebase (צ'אט, יומן והתראות): `prepWiseServer/firebase-key.json`, מפתח שיוצרים ב-Project settings ← Service accounts. לא עולה לגיט. בלעדיו האפליקציה עובדת, אבל הצ'אט והיומן לא.
 - כללי הגישה של Firebase: `firestore.rules`. אחרי שינוי מדביקים אותם ב-Firestore Database ← Rules ולוחצים Publish.

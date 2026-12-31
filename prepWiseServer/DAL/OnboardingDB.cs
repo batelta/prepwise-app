@@ -34,11 +34,11 @@ namespace prepWise.DAL
         // empty when it is not an open chat of this user
         public List<OnboardingMessage> GetMessages(int sessionId, int userId) => GetMessages(sessionId, userId, out _);
 
-        public List<OnboardingMessage> GetMessages(int sessionId, int userId, out string? experience)
+        public List<OnboardingMessage> GetMessages(int sessionId, int userId, out string? experience, bool includeClosed = false)
         {
             experience = null;
             using SqlConnection con = Connect();
-            using SqlCommand cmd = Procedure(con, "SP_GetOnboardingMessages", ("@SessionID", sessionId), ("@UserID", userId));
+            using SqlCommand cmd = Procedure(con, "SP_GetOnboardingMessages", ("@SessionID", sessionId), ("@UserID", userId), ("@IncludeClosed", includeClosed));
             using SqlDataReader reader = cmd.ExecuteReader();
             var messages = new List<OnboardingMessage>();
             while (reader.Read())
@@ -68,6 +68,21 @@ namespace prepWise.DAL
             using SqlCommand cmd = Procedure(con, "SP_ConfirmOnboarding", ("@SessionID", sessionId), ("@UserID", userId),
                 ("@Titles", titles), ("@CareerField", careerField), ("@Roles", roles), ("@Experience", experience));
             return Convert.ToInt32(cmd.ExecuteScalar()) == 1;
+        }
+
+        // skills: a JSON list of names
+        public void SaveCv(int userId, string fileName, string cv, string skills)
+        {
+            using SqlConnection con = Connect();
+            using SqlCommand cmd = Procedure(con, "SP_SaveCvData", ("@UserID", userId), ("@FileName", fileName), ("@ExtractedJson", cv), ("@Skills", skills));
+            cmd.ExecuteNonQuery();
+        }
+
+        public string? GetCv(int userId)
+        {
+            using SqlConnection con = Connect();
+            using SqlCommand cmd = Procedure(con, "SP_GetCvData", ("@UserID", userId));
+            return cmd.ExecuteScalar() as string;
         }
 
         public object GetStatus(int userId)

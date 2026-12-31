@@ -1,0 +1,14 @@
+ParameterName,NewWeight
+LanguageImportant,0.173
+CompanyImportant,0.157
+Gender,0.147
+CommunicationStyle,0.107
+SocialStyle,0.107
+LearningStyle,0.083
+GuidanceStyle,0.071
+JobExperienceLevel,0.059
+Role,0.048
+CareerField,0.048
+Language,0
+Company,0
+GenderImportant,0

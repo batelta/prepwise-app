@@ -1,0 +1,17 @@
+# keys and settings of one computer
+appsettings.Local.json
+.env*.local
+
+# dependencies and build output
+node_modules/
+bin/
+obj/
+.vs/
+.expo/
+__pycache__/
+/app-bundle/
+/web-app/
+
+# files that users uploaded
+/prepWiseServer/uploadedFiles/userFiles/
+/prepWiseServer/wwwroot/Uploads/

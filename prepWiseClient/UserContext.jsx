@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 //import meetingNotifications from './MeetingNotifications'; 
 import GlobalNotifications from './GlobalNotifications'; 
 import { ModalHost } from './AppModal';
-import { setOnSignedOut } from './session';
+import { connectFirebase, disconnectFirebase, setOnSignedOut } from './session';
 
 export const UserContext = createContext();
 
@@ -17,7 +17,8 @@ export const UserProvider = ({ children, navigationRef }) => {
       const storedUser = await AsyncStorage.getItem('user');
       const user = storedUser ? JSON.parse(storedUser) : null;
       if (user?.token) {
-        setLoggedUser(user);
+        await connectFirebase(user);
+        if (await AsyncStorage.getItem('user')) setLoggedUser(user); // the server may have refused the token meanwhile
       } else if (user) {
         await AsyncStorage.removeItem('user'); // saved by an older version, with the password. Sign in again
       }
@@ -33,6 +34,7 @@ export const UserProvider = ({ children, navigationRef }) => {
     await AsyncStorage.removeItem('user');
     setLoggedUser(null);
     if (navigationRef?.isReady()) navigationRef.resetRoot({ index: 1, routes: [{ name: 'LandingPage' }, { name: 'SignIn' }] });
+    disconnectFirebase();
   };
 
   useEffect(() => {

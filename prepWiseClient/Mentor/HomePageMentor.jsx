@@ -307,7 +307,8 @@ if (!email) return;
         // מציאת הדוקומנט לפי sessionID
         const q = query(
           collection(db, 'notifications'),
-          where('sessionID', '==', sessionID)
+          where('sessionID', '==', sessionID),
+          where('mentorEmail', '==', Loggeduser.email.toLowerCase())
         );
         const querySnapshot = await getDocs(q);
         
@@ -318,7 +319,7 @@ if (!email) return;
             status: 'rejected',
             rejectedAt: serverTimestamp(),
             mentorName: `${firstname} ${lastname}`,
-            mentorEmail: Loggeduser.email,
+            mentorEmail: Loggeduser.email.toLowerCase(),
             jobSeekerEmail: email.toLowerCase(),
             sessionTitle:'Session Request',
             updatedAt: serverTimestamp()
@@ -331,7 +332,7 @@ if (!email) return;
             status: 'rejected',
             rejectedAt: serverTimestamp(),
            mentorName: `${firstname} ${lastname}`,
-            mentorEmail: Loggeduser.email,
+            mentorEmail: Loggeduser.email.toLowerCase(),
             jobSeekerEmail: email.toLowerCase(),
             sessionTitle: 'Session Request',
             createdAt: serverTimestamp(),

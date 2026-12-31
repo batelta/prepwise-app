@@ -56,7 +56,10 @@ You need Windows, SQL Server, the .NET 6 SDK, Node.js and Android Studio with a 
    ```json
    { "Gemini": { "ApiKey": "your key" } }
    ```
-3. **Firebase:** copy `prepWiseClient/.env.example` to `prepWiseClient/.env.local` and fill it in.
+3. **Firebase:** copy `prepWiseClient/.env.example` to `prepWiseClient/.env.local` and fill it in. In the Firebase console:
+   - open Authentication once (no sign-in method is needed);
+   - create a private key in Project settings → Service accounts, and save it as `prepWiseServer/firebase-key.json`;
+   - publish `firestore.rules` in Firestore Database → Rules.
 4. **App packages:** run `npm install` in `prepWiseClient`.
 5. **Start:** open `Start PrepWise.bat`. It starts the server, the virtual phone and the app. The first time, get Expo Go by running `npx expo start --android` in `prepWiseClient` once.
 

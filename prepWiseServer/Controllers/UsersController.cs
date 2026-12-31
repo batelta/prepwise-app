@@ -140,6 +140,14 @@ namespace prepWise.Controllers
             });
         }
 
+        // for signing in to Firebase (chat, calendar and notifications) as the same user
+        [HttpGet("FirebaseToken")]
+        public IActionResult GetFirebaseToken()
+        {
+            string? token = FirebaseTokens.Create(User.Id(), AccessDB.GetEmail(User.Id()) ?? "");
+            return token == null ? NotFound(new { message = "firebase-key.json is missing on the server." }) : Ok(new { token });
+        }
+
         /// or
 
         // DELETE api/<UsersController>/5

@@ -1,6 +1,9 @@
 // firebaseConfig.js
 import 'react-native-get-random-values'; // חובה ל-Firestore ב־React Native
 import { initializeApp } from "firebase/app";
+import { Platform } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as firebaseAuth from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 import { getStorage } from 'firebase/storage';
 
@@ -15,7 +18,11 @@ const firebaseConfig = {
 };
 
 const app = initializeApp(firebaseConfig);
+// remembers the user between openings. The user signs in to it in session.js
+const auth = firebaseAuth.initializeAuth(app, {
+  persistence: Platform.OS === "web" ? firebaseAuth.indexedDBLocalPersistence : firebaseAuth.getReactNativePersistence(AsyncStorage),
+});
 const db = getFirestore(app);
 const storage = getStorage(app);
 
-export { db,storage  };
+export { auth, db, storage };

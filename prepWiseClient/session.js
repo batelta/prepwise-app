@@ -1,6 +1,8 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import axios from "axios";
+import { signInWithCustomToken, signOut as signOutOfFirebase } from "firebase/auth";
 import { apiUrlStart } from "./api";
+import { auth } from "./firebaseConfig";
 
 // Sign-in and the signed token that the server gives. The token is sent with every request to the
 // PrepWise server from here, so the screens keep using fetch and axios as usual.
@@ -52,6 +54,32 @@ axios.interceptors.response.use(undefined, async (error) => {
   throw error;
 });
 
+const signInToFirebase = async (user) => {
+  await auth.authStateReady();
+  if (auth.currentUser?.uid === String(user.id)) {
+    const { claims } = await auth.currentUser.getIdTokenResult();
+    if (claims.mail === user.email.toLowerCase()) return; // still signed in since the last time
+  }
+  const response = await fetch(`${apiUrlStart}/api/Users/FirebaseToken`);
+  if (!response.ok) throw new Error(`No Firebase token (${response.status})`);
+  await signInWithCustomToken(auth, (await response.json()).token);
+};
+
+// Signs the same user in to Firebase. Call it before the user is shown the chat, the calendar or the notifications.
+// Without it only they stop working, so a problem here does not keep the user out of the app.
+export const connectFirebase = async (user) => {
+  try {
+    await Promise.race([
+      signInToFirebase(user),
+      new Promise((_, reject) => setTimeout(() => reject(new Error("Firebase did not answer")), 8000)),
+    ]);
+  } catch (error) {
+    console.log("The chat and the calendar are not connected:", error.message);
+  }
+};
+
+export const disconnectFirebase = () => signOutOfFirebase(auth).catch(() => {});
+
 const homeScreen = ({ isAdmin, isMentor }) => (isAdmin ? "AdminScreen" : isMentor ? "HomePageMentor" : "HomePage");
 
 // Returns { user, profile }, or null when the email or the password is wrong.
@@ -82,5 +110,6 @@ export const signIn = async (email, password) => {
   const { token, ...profile } = await response.json();
   const user = { id: profile.userID, email: profile.email, token, home: homeScreen(profile) };
   await AsyncStorage.setItem("user", JSON.stringify(user));
+  await connectFirebase(user);
   return { user, profile };
 };

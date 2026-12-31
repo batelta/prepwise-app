@@ -45,3 +45,5 @@
 - מפתח החתימה של הכניסה לחשבון: `prepWiseServer/auth.key`. נוצר לבד, לא עולה לגיט. אם הוא נמחק, כולם צריכים להתחבר מחדש.
 - מפתח Gemini: `prepWiseServer/appsettings.Local.json` (לא עולה לגיט).
 - הגדרות Firebase ומיילים ליצירת קשר: `prepWiseClient/.env.local` (לא עולה לגיט). אחרי שינוי צריך לארוז מחדש.
+- כניסה ל-Firebase (צ'אט, יומן והתראות): `prepWiseServer/firebase-key.json`, מפתח שיוצרים ב-Project settings ← Service accounts. לא עולה לגיט. בלעדיו האפליקציה עובדת, אבל הצ'אט והיומן לא.
+- כללי הגישה של Firebase: `firestore.rules`. אחרי שינוי מדביקים אותם ב-Firestore Database ← Rules ולוחצים Publish.

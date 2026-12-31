@@ -20,7 +20,7 @@ import { UserContext } from './UserContext'; // adjust the path
 import defaultProfile from './assets/defaultProfileImage.jpg'; // make sure this path is correct
 import fields from './CareerFields.json';
 import {apiUrlStart} from './api';
-import { signIn } from './session';
+import { connectFirebase, signIn } from './session';
 
 const { width,height } = Dimensions.get('window');
 const EditProfile = () => {
@@ -318,6 +318,7 @@ const pickImage = async () => {
           : { ...Loggeduser, email: updatedUser.email };
         //  Save to AsyncStorage with userID included
         await AsyncStorage.setItem("user", JSON.stringify(filteredUserData));
+        await connectFirebase(filteredUserData); // the meetings are found by the email
         setLoggedUser(filteredUserData); // ← This updates the context immediately!
 
         setPopupVisible(true);

@@ -28,6 +28,14 @@ namespace prepWise.DAL
             return reader.Read() ? (reader.GetString(0), reader.GetBoolean(1), reader.GetBoolean(2)) : null;
         }
 
+        public static string? GetEmail(int userId)
+        {
+            using var con = new UsersDB().connect("myProjDB");
+            using var cmd = new SqlCommand("SELECT Email FROM Users WHERE UserID=@id", con);
+            cmd.Parameters.AddWithValue("@id", userId);
+            return cmd.ExecuteScalar() as string;
+        }
+
         private static bool Exists(string sql, int me, int id)
         {
             using var con = new UsersDB().connect("myProjDB");

@@ -82,4 +82,35 @@ namespace prepWise.BL
         private static string FileSignature(int fileId, long expires) =>
             Convert.ToHexString(HMACSHA256.HashData(Derive("file-link"), Encoding.UTF8.GetBytes($"{fileId}:{expires}")));
     }
+
+    // The chat, the calendar and the notifications are read by the app straight from Firebase. This short-lived token tells
+    // Firebase who the user is, and firestore.rules decides what they may see. The key is firebase-key.json (not in git).
+    public static class FirebaseTokens
+    {
+        private const string file = "firebase-key.json";
+        private const string audience = "https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit";
+        private static readonly Lazy<(string email, SigningCredentials signing)?> account = new(Load);
+
+        private static (string, SigningCredentials)? Load()
+        {
+            if (!File.Exists(file)) return null;
+            using var json = System.Text.Json.JsonDocument.Parse(File.ReadAllText(file));
+            var rsa = RSA.Create();
+            rsa.ImportFromPem(json.RootElement.GetProperty("private_key").GetString());
+            return (json.RootElement.GetProperty("client_email").GetString()!, new SigningCredentials(new RsaSecurityKey(rsa), SecurityAlgorithms.RsaSha256));
+        }
+
+        // null when the server has no key
+        public static string? Create(int userId, string email)
+        {
+            if (account.Value is not var (issuer, signing)) return null;
+            long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            return new JwtSecurityTokenHandler().WriteToken(new JwtSecurityToken(new JwtHeader(signing), new JwtPayload
+            {
+                ["iss"] = issuer, ["sub"] = issuer, ["aud"] = audience, ["iat"] = now, ["exp"] = now + 600,
+                ["uid"] = userId.ToString(),
+                ["claims"] = new Dictionary<string, object> { ["userId"] = userId, ["mail"] = email.ToLowerInvariant() }
+            }));
+        }
+    }
 }

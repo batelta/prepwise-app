@@ -143,6 +143,8 @@ try:
     s,r=call('GET',f"/api/MentorMatching/get-graphs/{r['versions'][0]}"); chk('graphs',s==200 and r['graphList'],(s,str(r)[:200]))
     s,r=call('GET','/api/MentorMatching/get-active-version'); chk('active version',s==200 and r['activeVersion']>0,(s,r))
     s,r=call('GET','/api/MentorMatching/export-feature-data'); chk('features csv',s==200 and b'Success' in r,(s,r))
+    by(J); s,r=call('GET','/api/Users/FirebaseToken'); fb=json.loads(base64.urlsafe_b64decode(r['token'].split('.')[1]+'==')) if s==200 else {}
+    chk('firebase token is of the signed-in user',s==404 or (fb['uid']==str(J) and fb['claims']==dict(userId=J,mail=je.lower())),(s,fb.get('uid')))
     by(J); s,r=call('POST','/api/Gemini/chat',dict(text='Say hello')); chk('gemini chat',s==200 and r['text'],(s,r))
     s,r=call('DELETE',f'/api/Files/delete-user-file?userId={J}&fileId={F}'); chk('delete user file',s==200,(s,r))
 except Exception as e: chk('script finished',False,repr(e)+' line '+str(e.__traceback__.tb_lineno))

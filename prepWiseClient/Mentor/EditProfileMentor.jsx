@@ -21,7 +21,7 @@ import CareerFieldSelector from '../CareerFieldSelector';
 import RolesSelector from '../RolesSelector';
 import fields from '../CareerFields.json';
 import {apiUrlStart} from '../api';
-import { signIn } from '../session';
+import { connectFirebase, signIn } from '../session';
 
 const EditProfileMentor = () => {
 const { Loggeduser ,setLoggedUser} = useContext(UserContext);
@@ -331,6 +331,7 @@ const pickImage = async () => {
           : { ...Loggeduser, email: updatedUser.email };
         // Save to AsyncStorage with userID included
         await AsyncStorage.setItem("user", JSON.stringify(filteredUserData));
+        await connectFirebase(filteredUserData); // the meetings are found by the email
         setLoggedUser(filteredUserData);
 
         setPopupVisible(true);

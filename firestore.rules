@@ -1,0 +1,56 @@
+rules_version = '2';
+
+// Who may read and write the chat, the meetings and the notifications of PrepWise.
+// The PrepWise server signs the user in to Firebase with two claims: userId (number) and mail (lower case).
+// To change them: Firebase console -> Firestore Database -> Rules -> paste this file -> Publish.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null && 'userId' in request.auth.token; }
+    function me() { return request.auth.token.userId; }
+    function myMail() { return request.auth.token.mail; }
+
+    // the id of a chat is the ids of its two users: 12_34
+    match /chats/{chatId} {
+      function users() { return chatId.split('_'); }
+      function inChat() { return signedIn() && string(me()) in users(); }
+
+      allow read: if signedIn() && me() in resource.data.participants;
+      allow create, update: if inChat()
+        && request.resource.data.participants.size() == 2
+        && string(request.resource.data.participants[0]) in users()
+        && string(request.resource.data.participants[1]) in users();
+
+      match /messages/{messageId} {
+        allow read: if inChat();
+        allow create: if inChat() && string(request.resource.data.user._id) == string(me());
+        // a message is never changed, only marked as read
+        allow update: if inChat() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+      }
+    }
+
+    // participants are emails
+    match /meetings/{meetingId} {
+      allow read, delete: if signedIn() && myMail() in resource.data.participants;
+      allow create: if signedIn() && myMail() in request.resource.data.participants
+        && request.resource.data.createdBy == myMail();
+      allow update: if signedIn() && myMail() in resource.data.participants
+        && myMail() in request.resource.data.participants
+        && request.resource.data.createdBy == myMail();
+    }
+
+    // a mentor rejected a session
+    match /notifications/{notificationId} {
+      allow read: if signedIn() && (resource.data.jobSeekerEmail == myMail() || resource.data.mentorEmail == myMail());
+      allow create: if signedIn() && request.resource.data.mentorEmail == myMail();
+      allow update: if signedIn() && resource.data.mentorEmail == myMail()
+        && request.resource.data.mentorEmail == myMail();
+    }
+
+    // a new task in a session
+    match /tasks/{taskId} {
+      allow read: if signedIn() && resource.data.jobSeekerEmail == myMail();
+      allow create: if signedIn() && string(me()) in
+        [string(request.resource.data.mentorID), string(request.resource.data.jobSeekerID)];
+    }
+  }
+}
